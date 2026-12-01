@@ -10,7 +10,7 @@ import { Bool, Int64, Text } from "@ydbjs/value/primitive";
 // There are deliberately NO public credit, purchase or generation methods.
 const FRONTEND_ORIGIN = "https://danil12-32.github.io";
 const MAX_AUTH_AGE_SECONDS = 12 * 60 * 60;
-const SERVER_BUILD = "sellerkit-telegram-diagnostics-20261201";
+const SERVER_BUILD = "sellerkit-telegram-direct-reply-20261201";
 const BUG_CATEGORIES = Object.freeze({
   balance: "Баланс и оплата",
   ai: "Генерация текстов",
@@ -1425,8 +1425,6 @@ async function telegramChatRequest(method, payload) {
   });
   const reply = await remote.json().catch(() => null);
   if (remote.ok && reply?.ok === true) return reply.result;
-  if (method === "editMessageText" && remote.status === 400 &&
-      /^Bad Request: message is not modified\b/i.test(reply?.description || "")) return null;
   const error = Error("TELEGRAM_CHAT_REQUEST_FAILED");
   error.telegramStatus = reply?.error_code || remote.status;
   const description = String(reply?.description || "");
@@ -1546,24 +1544,20 @@ async function handleTelegramWebhook(body, secret) {
         Number.isSafeInteger(callback.message?.message_id) &&
         isPrivateTelegramChat(callback.message, callback.from)) {
       await telegramTermsAccepted(callback.from.id, true);
-      await telegramChatRequest("editMessageText", {
+      return response(200, {
+        method: "editMessageText",
         chat_id: callback.message.chat.id, message_id: callback.message.message_id,
         ...telegramStartMessage(true)
       });
-      await telegramChatRequest("answerCallbackQuery", { callback_query_id: callback.id })
-        .catch(error => {
-          if (error.telegramStatus !== 400) console.warn("Telegram callback answer unavailable");
-        });
     } else if (isPrivateTelegramChat(message, message?.from) &&
         typeof message.text === "string" &&
         /^\/start(?:@CardLab1_Bot)?(?:\s|$)/i.test(message.text)) {
       const accepted = await telegramTermsAccepted(message.from.id);
-      await telegramChatRequest("sendMessage", { chat_id: message.chat.id, ...telegramStartMessage(accepted) });
+      return response(200, { method: "sendMessage", chat_id: message.chat.id, ...telegramStartMessage(accepted) });
     }
     return response(200, { received: true });
   } catch (error) {
-    if (error?.telegramStatus === 403) return response(200, { received: true });
-    console.warn("Telegram start:", error?.telegramStatus || error?.name || "unknown");
+    console.warn("Telegram start:", classifyYdbError(error, "TERMS_STORAGE_FAILED"));
     return response(503, { error: "TELEGRAM_START_PENDING" });
   }
 }
@@ -1574,7 +1568,7 @@ export async function handler(event) {
 
   if (method === "OPTIONS") return response(204, {}, origin);
   if (method === "GET") return response(200, {
-    success: true, service: "SellerKit Studio API", status: "online", build: SERVER_BUILD
+    success: true, service: "SellerKit Studio API", status: "online", build: SERVER_BUILD, telegramWebhookReply: true
   }, origin);
   if (method !== "POST") return response(405, { error: "METHOD_NOT_ALLOWED" }, origin);
 
