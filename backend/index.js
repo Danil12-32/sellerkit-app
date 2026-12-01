@@ -10,7 +10,7 @@ import { Bool, Int64, Text } from "@ydbjs/value/primitive";
 // There are deliberately NO public credit, purchase or generation methods.
 const FRONTEND_ORIGIN = "https://danil12-32.github.io";
 const MAX_AUTH_AGE_SECONDS = 12 * 60 * 60;
-const SERVER_BUILD = "sellerkit-telegram-start-20261201";
+const SERVER_BUILD = "sellerkit-telegram-diagnostics-20261201";
 const BUG_CATEGORIES = Object.freeze({
   balance: "Баланс и оплата",
   ai: "Генерация текстов",
@@ -1428,25 +1428,64 @@ async function telegramChatRequest(method, payload) {
   if (method === "editMessageText" && remote.status === 400 &&
       /^Bad Request: message is not modified\b/i.test(reply?.description || "")) return null;
   const error = Error("TELEGRAM_CHAT_REQUEST_FAILED");
-  error.telegramStatus = remote.status;
+  error.telegramStatus = reply?.error_code || remote.status;
+  const description = String(reply?.description || "");
+  if (/failed to resolve host|name resolution|host not found/i.test(description)) error.webhookReason = "HOST";
+  if (/certificate|\bTLS\b|\bSSL\b/i.test(description)) error.webhookReason = "TLS";
   throw error;
 }
 
-async function installTelegramWebhook(user, origin) {
+function telegramSetupError(error) {
+  if (["TimeoutError", "AbortError"].includes(error?.name)) return "TELEGRAM_WEBHOOK_TIMEOUT";
+  if (error?.webhookReason === "HOST") return "TELEGRAM_WEBHOOK_HOST";
+  if (error?.webhookReason === "TLS") return "TELEGRAM_WEBHOOK_TLS";
+  if ([401, 403, 404].includes(error?.telegramStatus)) return "TELEGRAM_WEBHOOK_TOKEN";
+  if (error?.telegramStatus === 429) return "TELEGRAM_WEBHOOK_RATE_LIMIT";
+  if (error?.telegramStatus === 400) return "TELEGRAM_WEBHOOK_REJECTED";
+  if (error?.name === "TypeError" && !error?.telegramStatus) return "TELEGRAM_WEBHOOK_NETWORK";
+  return "TELEGRAM_WEBHOOK_SETUP_FAILED";
+}
+
+async function telegramWebhookSettings(action, user, origin) {
   if (!ownerAuthorized(user)) return response(403, { error: "FORBIDDEN" }, origin);
   try {
-    await telegramChatRequest("setWebhook", {
-      url: TELEGRAM_WEBHOOK_URL,
-      secret_token: telegramWebhookSecret(),
-      allowed_updates: ["message", "callback_query"],
-      drop_pending_updates: false
-    });
+    if (action === "admin_install_telegram_webhook") {
+      const confirmed = await telegramChatRequest("setWebhook", {
+        url: TELEGRAM_WEBHOOK_URL,
+        secret_token: telegramWebhookSecret(),
+        allowed_updates: ["message", "callback_query"],
+        drop_pending_updates: false
+      });
+      if (confirmed !== true) throw Error("WEBHOOK_NOT_CONFIRMED");
+      return response(200, { message: "Telegram принял подключение. Отправь боту /start для проверки." }, origin);
+    }
     const info = await telegramChatRequest("getWebhookInfo", {});
-    if (info?.url !== TELEGRAM_WEBHOOK_URL) throw Error("WEBHOOK_NOT_CONFIRMED");
-    return response(200, { message: "Telegram подтвердил подключение. Отправь боту /start для проверки." }, origin);
+    if (typeof info?.url !== "string") throw Error("INVALID_WEBHOOK_INFO");
+    if (info.url !== TELEGRAM_WEBHOOK_URL) {
+      return response(200, {
+        message: info.url ? "Telegram направляет команды на другой адрес." : "Telegram ещё не подключён к Yandex Cloud."
+      }, origin);
+    }
+    const message = ["Telegram направляет команды в Yandex Cloud."];
+    if (Number.isSafeInteger(info.pending_update_count)) {
+      message.push("В очереди: " + info.pending_update_count + ".");
+    }
+    if (Number.isSafeInteger(info.last_error_date) && info.last_error_date > 0) {
+      const when = new Intl.DateTimeFormat("ru-RU", {
+        timeZone: "Asia/Novokuznetsk", dateStyle: "short", timeStyle: "medium"
+      }).format(info.last_error_date * 1000);
+      const details = String(info.last_error_message || "");
+      const status = /response from the webhook:\s*([45]\d\d)/i.exec(details)?.[1];
+      const reason = status ? "HTTP " + status :
+        /timeout|timed out/i.test(details) ? "время ожидания истекло" :
+        /connection refused|connection reset/i.test(details) ? "проблема соединения" : "ошибка доставки";
+      message.push("Последняя ошибка доставки: " + reason + " (" + when + ").");
+    }
+    return response(200, { message: message.join(" ") }, origin);
   } catch (error) {
-    console.warn("Telegram webhook setup:", error?.telegramStatus || error?.name || "unknown");
-    return response(503, { error: "TELEGRAM_WEBHOOK_SETUP_FAILED" }, origin);
+    const code = telegramSetupError(error);
+    console.warn("Telegram webhook settings:", code, error?.telegramStatus || "");
+    return response(503, { error: code }, origin);
   }
 }
 
@@ -1560,7 +1599,7 @@ export async function handler(event) {
       return response(200,{received:true},origin);
     } catch { return response(503,{error:"PAYMENT_CONFIRMATION_PENDING"},origin); }
   }
-  if (!body || !["test_support_push","admin_install_telegram_webhook","checkout","access","confirm_manual","admin_grant_credits","admin_deduct_credits","admin_find_grant_target","seller_text","seller_photo_audit","assistant_access","assistant_chat", "me", "report_error", "list_reports", "update_report_status", "admin_list_support_managers", "admin_set_support_manager", "admin_user_lookup", "admin_recent_users", "admin_ai_status", "admin_image_test", "admin_image_send", "admin_copy_assist", "admin_series_plan"].includes(body.action)) {
+  if (!body || !["test_support_push","admin_install_telegram_webhook","admin_telegram_webhook_status","checkout","access","confirm_manual","admin_grant_credits","admin_deduct_credits","admin_find_grant_target","seller_text","seller_photo_audit","assistant_access","assistant_chat", "me", "report_error", "list_reports", "update_report_status", "admin_list_support_managers", "admin_set_support_manager", "admin_user_lookup", "admin_recent_users", "admin_ai_status", "admin_image_test", "admin_image_send", "admin_copy_assist", "admin_series_plan"].includes(body.action)) {
     return response(400, { error: "UNSUPPORTED_ACTION" }, origin);
   }
   let telegramUser;
@@ -1585,8 +1624,8 @@ export async function handler(event) {
   if (["admin_list_support_managers", "admin_set_support_manager"].includes(body.action)) {
     return manageSupportAccess(body, telegramUser, origin);
   }
-  if (body.action === "admin_install_telegram_webhook") {
-    return installTelegramWebhook(telegramUser, origin);
+  if (["admin_install_telegram_webhook", "admin_telegram_webhook_status"].includes(body.action)) {
+    return telegramWebhookSettings(body.action, telegramUser, origin);
   }
   if (body.action==="test_support_push") {
     if (!ownerAuthorized(telegramUser)) return response(403,{error:"FORBIDDEN"},origin);
