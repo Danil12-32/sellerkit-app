@@ -1092,7 +1092,12 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <div class="card">
 <h2>📥 Входящие обращения</h2>
 <p class="muted">Заявки сохраняются в YDB, даже когда Telegram-уведомления недоступны.</p>
-<button class="secondary" id="supportPushTest" hidden onclick="testSupportPush(this)">Проверить уведомления Telegram</button><p id="pushStatus" role="status"></p><button class="secondary" onclick="loadSupportReports()">🔄 Обновить обращения</button>
+<button class="secondary" id="supportPushTest" hidden onclick="testSupportPush(this)">Проверить уведомления Telegram</button><p id="pushStatus" role="status"></p>
+<div id="telegramWebhookControls" hidden>
+<button class="secondary" type="button" onclick="connectTelegramStart(this)">Подключить /start к SellerKit</button>
+<p id="telegramWebhookStatus" class="muted" role="status"></p>
+</div>
+<button class="secondary" onclick="loadSupportReports()">🔄 Обновить обращения</button>
 <div id="reportStatusTabs" hidden>
 <div class="actions">
 <button type="button" id="reportOpenTab" aria-pressed="true" onclick="loadSupportReports(false)">Открытые</button>
@@ -4355,6 +4360,7 @@ try{
     if(String(user.id)==="1046253780"){
       $("adminReportsTile").style.display="flex";
       $("supportPushTest").hidden=false;
+      $("telegramWebhookControls").hidden=false;
       $("adminUsersTile").style.display="flex";
       $("adminAiPilot").style.display="block";
       $("aiOwnerLegacyToggle").style.display="block";
@@ -4776,7 +4782,7 @@ async function billingRequest(action,fields={}) {
  if (!initData) throw Error("Открой SellerKit из Telegram.");
  const res=await fetch(SELLERKIT_API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action,initData,...fields}),signal:AbortSignal.timeout(25000)});
  const data=await res.json();
- if (!res.ok) throw Error(({INVALID_TARGET:"Введи Telegram ID или @username.",INVALID_SUPPORT_MANAGER:"Введи Telegram ID менеджера. Доступ владельца управляется отдельно.",SUPPORT_ACCESS_UNAVAILABLE:"Список доступов временно недоступен. Попробуй ещё раз.",INVALID_REPORT_STATUS:"Не удалось определить обращение или статус.",SUPPORT_REPORT_NOT_FOUND:"Обращение не найдено. Обнови список.",SUPPORT_STORAGE_UNAVAILABLE:"Хранилище обращений временно недоступно.",USER_NOT_FOUND:"Получатель ещё не открывал SellerKit или ник не найден.",AMBIGUOUS_TARGET:"Найдено несколько записей. Используй Telegram ID.",INVALID_GRANT:"Проверь количество генераций и дней доступа.",INVALID_DEDUCTION:"Проверь количество генераций для снятия.",INSUFFICIENT_CREDITS:"На сохранённом балансе меньше генераций, чем указано. Списание не выполнено.",DEDUCTION_FAILED:"Снятие не подтверждено. Повтори с теми же данными.",GRANT_FAILED:"Выдача не подтверждена. Повтори с теми же данными.",FORBIDDEN:"Выдача доступна владельцу.",MERCHANT_NOT_CONFIGURED:"Онлайн-оплата пока не подключена. Напишите менеджеру в Telegram: @CardLab100.",UNKNOWN_ORDER:"Заказ не найден.",PAYMENT_MISMATCH:"Проверь способ оплаты заказа.",NOTIFICATION_PENDING:"Подписка записана. Повтори подтверждение для отправки сообщения."})[data.error] || "Не удалось связаться с сервером оплаты.");
+ if (!res.ok) throw Error(({TELEGRAM_WEBHOOK_SETUP_FAILED:"Telegram пока не подтвердил подключение. Попробуй ещё раз.",INVALID_TARGET:"Введи Telegram ID или @username.",INVALID_SUPPORT_MANAGER:"Введи Telegram ID менеджера. Доступ владельца управляется отдельно.",SUPPORT_ACCESS_UNAVAILABLE:"Список доступов временно недоступен. Попробуй ещё раз.",INVALID_REPORT_STATUS:"Не удалось определить обращение или статус.",SUPPORT_REPORT_NOT_FOUND:"Обращение не найдено. Обнови список.",SUPPORT_STORAGE_UNAVAILABLE:"Хранилище обращений временно недоступно.",USER_NOT_FOUND:"Получатель ещё не открывал SellerKit или ник не найден.",AMBIGUOUS_TARGET:"Найдено несколько записей. Используй Telegram ID.",INVALID_GRANT:"Проверь количество генераций и дней доступа.",INVALID_DEDUCTION:"Проверь количество генераций для снятия.",INSUFFICIENT_CREDITS:"На сохранённом балансе меньше генераций, чем указано. Списание не выполнено.",DEDUCTION_FAILED:"Снятие не подтверждено. Повтори с теми же данными.",GRANT_FAILED:"Выдача не подтверждена. Повтори с теми же данными.",FORBIDDEN:"Выдача доступна владельцу.",MERCHANT_NOT_CONFIGURED:"Онлайн-оплата пока не подключена. Напишите менеджеру в Telegram: @CardLab100.",UNKNOWN_ORDER:"Заказ не найден.",PAYMENT_MISMATCH:"Проверь способ оплаты заказа.",NOTIFICATION_PENDING:"Подписка записана. Повтори подтверждение для отправки сообщения."})[data.error] || "Не удалось связаться с сервером оплаты.");
  return data;
 }
 async function refreshAccess(){
@@ -4791,6 +4797,19 @@ async function buyPlan(method){
  const link=document.createElement("a");link.href=data.url;link.textContent=method==="manager"?"Открыть чат с менеджером":"Открыть счёт";status.replaceChildren(link);
  if(method==="manager") Telegram.WebApp.openTelegramLink(data.url);else Telegram.WebApp.openLink(data.url);
  }catch(e){status.textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}
+}
+async function connectTelegramStart(button){
+ const status=$("telegramWebhookStatus");
+ button.disabled=true;
+ status.textContent="Подключаем Telegram…";
+ try {
+  const data=await billingRequest("admin_install_telegram_webhook");
+  status.textContent=data.message;
+ } catch (error) {
+  status.textContent=error.message;
+ } finally {
+  button.disabled=false;
+ }
 }
 async function testSupportPush(button){
  button.disabled=true;

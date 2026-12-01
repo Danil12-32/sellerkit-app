@@ -10,7 +10,7 @@ import { Bool, Int64, Text } from "@ydbjs/value/primitive";
 // There are deliberately NO public credit, purchase or generation methods.
 const FRONTEND_ORIGIN = "https://danil12-32.github.io";
 const MAX_AUTH_AGE_SECONDS = 12 * 60 * 60;
-const SERVER_BUILD = "sellerkit-assistant-limits-20261128";
+const SERVER_BUILD = "sellerkit-telegram-start-20261201";
 const BUG_CATEGORIES = Object.freeze({
   balance: "Баланс и оплата",
   ai: "Генерация текстов",
@@ -1402,6 +1402,133 @@ async function handleDesignerChat(body, user, origin) {
   }
 }
 
+
+const TELEGRAM_WEBHOOK_URL = "https://functions.yandexcloud.net/d4ec2glf456p8vr34fvu";
+const SELLERKIT_APP_URL = FRONTEND_ORIGIN + "/sellerkit-app/";
+const TERMS_ACCEPT_CALLBACK = "sellerkit:accept_terms:v1";
+const TELEGRAM_WEBHOOK_HEADER = "x-telegram-bot-api-secret-token";
+
+function telegramWebhookSecret() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw Error("TELEGRAM_BOT_TOKEN is not configured");
+  return createHmac("sha256", token).update("sellerkit:telegram-webhook:v1").digest("hex");
+}
+
+async function telegramChatRequest(method, payload) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw Error("TELEGRAM_BOT_TOKEN is not configured");
+  const remote = await fetch("https://api.telegram.org/bot" + token + "/" + method, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(6000)
+  });
+  const reply = await remote.json().catch(() => null);
+  if (remote.ok && reply?.ok === true) return reply.result;
+  if (method === "editMessageText" && remote.status === 400 &&
+      /^Bad Request: message is not modified\b/i.test(reply?.description || "")) return null;
+  const error = Error("TELEGRAM_CHAT_REQUEST_FAILED");
+  error.telegramStatus = remote.status;
+  throw error;
+}
+
+async function installTelegramWebhook(user, origin) {
+  if (!ownerAuthorized(user)) return response(403, { error: "FORBIDDEN" }, origin);
+  try {
+    await telegramChatRequest("setWebhook", {
+      url: TELEGRAM_WEBHOOK_URL,
+      secret_token: telegramWebhookSecret(),
+      allowed_updates: ["message", "callback_query"],
+      drop_pending_updates: false
+    });
+    const info = await telegramChatRequest("getWebhookInfo", {});
+    if (info?.url !== TELEGRAM_WEBHOOK_URL) throw Error("WEBHOOK_NOT_CONFIRMED");
+    return response(200, { message: "Telegram подтвердил подключение. Отправь боту /start для проверки." }, origin);
+  } catch (error) {
+    console.warn("Telegram webhook setup:", error?.telegramStatus || error?.name || "unknown");
+    return response(503, { error: "TELEGRAM_WEBHOOK_SETUP_FAILED" }, origin);
+  }
+}
+
+function telegramStartMessage(accepted) {
+  if (accepted) {
+    return {
+      text: "Добро пожаловать в SellerKit Studio! 👋\n\nТебе доступны 17 инструментов для работы с товарами. Начни с «Расчёта», если хочешь проверить прибыль, или открой «Функции» и выбери задачу.",
+      reply_markup: { inline_keyboard: [[{
+        text: "✨ Открыть SellerKit Studio", web_app: { url: SELLERKIT_APP_URL }
+      }]] }
+    };
+  }
+  return {
+    text: "Привет! SellerKit Studio помогает продавцам работать с товарами на маркетплейсах.\n\nПеред началом ознакомься с документами сервиса. Нажимая «Принимаю условия», ты подтверждаешь согласие с пользовательским соглашением и офертой и ознакомление с политикой конфиденциальности.",
+    reply_markup: { inline_keyboard: [
+      [{ text: "📄 Соглашение и оферта", url: SELLERKIT_APP_URL + "terms.html" }],
+      [{ text: "🔒 Политика конфиденциальности", url: SELLERKIT_APP_URL + "privacy.html" }],
+      [{ text: "✅ Принимаю условия", callback_data: TERMS_ACCEPT_CALLBACK }]
+    ] }
+  };
+}
+
+async function telegramTermsAccepted(userId, accept = false) {
+  const sql = await ydbQuery();
+  const id = new Text("telegram:terms:v1:" + userId);
+  const check = async db => {
+    const [rows] = await db`
+      DECLARE $id AS Utf8;
+      SELECT id FROM sellerkit_billing WHERE id = $id;
+    `.parameter("id", id);
+    if (rows.length) return true;
+    if (!accept) return false;
+    await db`
+      DECLARE $id AS Utf8;
+      DECLARE $record AS Utf8;
+      UPSERT INTO sellerkit_billing (id, record) VALUES ($id, $record);
+    `.parameter("id", id).parameter("record", new Text(JSON.stringify({ acceptedAt: Date.now() })));
+    return true;
+  };
+  return accept ? sql.begin(check) : check(sql);
+}
+
+function isPrivateTelegramChat(message, user) {
+  return message?.chat?.type === "private" && Number.isSafeInteger(user?.id) &&
+    user.id > 0 && user.id === message.chat.id;
+}
+
+async function handleTelegramWebhook(body, secret) {
+  if (typeof secret !== "string" || !/^[a-f0-9]{64}$/.test(secret) ||
+      !process.env.TELEGRAM_BOT_TOKEN ||
+      !timingSafeEqual(Buffer.from(secret, "hex"), Buffer.from(telegramWebhookSecret(), "hex"))) {
+    return response(403, { error: "INVALID_WEBHOOK_SECRET" });
+  }
+  try {
+    const callback = body?.callback_query;
+    const message = body?.message;
+    if (callback?.data === TERMS_ACCEPT_CALLBACK && typeof callback.id === "string" &&
+        Number.isSafeInteger(callback.message?.message_id) &&
+        isPrivateTelegramChat(callback.message, callback.from)) {
+      await telegramTermsAccepted(callback.from.id, true);
+      await telegramChatRequest("editMessageText", {
+        chat_id: callback.message.chat.id, message_id: callback.message.message_id,
+        ...telegramStartMessage(true)
+      });
+      await telegramChatRequest("answerCallbackQuery", { callback_query_id: callback.id })
+        .catch(error => {
+          if (error.telegramStatus !== 400) console.warn("Telegram callback answer unavailable");
+        });
+    } else if (isPrivateTelegramChat(message, message?.from) &&
+        typeof message.text === "string" &&
+        /^\/start(?:@CardLab1_Bot)?(?:\s|$)/i.test(message.text)) {
+      const accepted = await telegramTermsAccepted(message.from.id);
+      await telegramChatRequest("sendMessage", { chat_id: message.chat.id, ...telegramStartMessage(accepted) });
+    }
+    return response(200, { received: true });
+  } catch (error) {
+    if (error?.telegramStatus === 403) return response(200, { received: true });
+    console.warn("Telegram start:", error?.telegramStatus || error?.name || "unknown");
+    return response(503, { error: "TELEGRAM_START_PENDING" });
+  }
+}
+
 export async function handler(event) {
   const method = String(event.httpMethod || event.requestContext?.http?.method || "").toUpperCase();
   const origin = event.headers?.origin || event.headers?.Origin || "";
@@ -1421,6 +1548,10 @@ export async function handler(event) {
   } catch {
     return response(400, { error: "INVALID_JSON" }, origin);
   }
+  const telegramHeader = Object.entries(event.headers || {})
+    .find(([name]) => name.toLowerCase() === TELEGRAM_WEBHOOK_HEADER);
+  if (telegramHeader) return handleTelegramWebhook(body, telegramHeader[1]);
+
   if (body?.status && !body.action) {
     if (!billing.authentic(event.headers)) return response(403,{error:"UNAUTHORIZED"},origin);
     if (body.status!=="CONFIRMED") return response(200,{received:true},origin);
@@ -1429,7 +1560,7 @@ export async function handler(event) {
       return response(200,{received:true},origin);
     } catch { return response(503,{error:"PAYMENT_CONFIRMATION_PENDING"},origin); }
   }
-  if (!body || !["test_support_push","checkout","access","confirm_manual","admin_grant_credits","admin_deduct_credits","admin_find_grant_target","seller_text","seller_photo_audit","assistant_access","assistant_chat", "me", "report_error", "list_reports", "update_report_status", "admin_list_support_managers", "admin_set_support_manager", "admin_user_lookup", "admin_recent_users", "admin_ai_status", "admin_image_test", "admin_image_send", "admin_copy_assist", "admin_series_plan"].includes(body.action)) {
+  if (!body || !["test_support_push","admin_install_telegram_webhook","checkout","access","confirm_manual","admin_grant_credits","admin_deduct_credits","admin_find_grant_target","seller_text","seller_photo_audit","assistant_access","assistant_chat", "me", "report_error", "list_reports", "update_report_status", "admin_list_support_managers", "admin_set_support_manager", "admin_user_lookup", "admin_recent_users", "admin_ai_status", "admin_image_test", "admin_image_send", "admin_copy_assist", "admin_series_plan"].includes(body.action)) {
     return response(400, { error: "UNSUPPORTED_ACTION" }, origin);
   }
   let telegramUser;
@@ -1453,6 +1584,9 @@ export async function handler(event) {
 
   if (["admin_list_support_managers", "admin_set_support_manager"].includes(body.action)) {
     return manageSupportAccess(body, telegramUser, origin);
+  }
+  if (body.action === "admin_install_telegram_webhook") {
+    return installTelegramWebhook(telegramUser, origin);
   }
   if (body.action==="test_support_push") {
     if (!ownerAuthorized(telegramUser)) return response(403,{error:"FORBIDDEN"},origin);
