@@ -315,6 +315,10 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 #functions .winterHeading{border:1px solid #345c50;border-radius:17px;padding:18px;min-height:86px;display:flex;align-items:center;margin-bottom:16px}
 #functions .winterHeading h1{margin:0}
 #toolAnswer>div{padding:8px 0;border-bottom:1px solid #345344}
+#telegramWebhookControls:not([hidden]){display:grid;gap:22px;margin:12px 0 22px}
+#telegramWebhookControls button{max-width:100%}
+#telegramWebhookControls p{margin:8px 0 0}
+#telegramWebhookControls p:empty{display:none}
 #adminGrantForm label,#supportManagerForm label{display:block;margin:8px 0 3px}
 #adminGrantForm output,#supportManagerStatus{display:block;margin-top:8px}
 #calcShipping[hidden],#calcBuyoutField[hidden],#calcParcelSize[hidden],#auditPhotos[hidden],#auditPhotoInput[hidden],#auditClearPhotos[hidden],#supportManagement[hidden],#adminGrantForm [hidden],#bonusShare[hidden],#bonusUnavailable[hidden],#carryoverNote[hidden]{display:none}
@@ -1094,9 +1098,14 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <p class="muted">Заявки сохраняются в YDB, даже когда Telegram-уведомления недоступны.</p>
 <button class="secondary" id="supportPushTest" hidden onclick="testSupportPush(this)">Проверить уведомления Telegram</button><p id="pushStatus" role="status"></p>
 <div id="telegramWebhookControls" hidden>
-<button class="secondary" type="button" onclick="manageTelegramStart('admin_install_telegram_webhook')">Подключить /start к SellerKit</button>
-<button class="secondary" type="button" onclick="manageTelegramStart('admin_telegram_webhook_status')">Проверить подключение /start</button>
-<p id="telegramWebhookStatus" class="muted" role="status"></p>
+<div>
+<button class="secondary" type="button" onclick="manageTelegramStart(this, 'admin_install_telegram_webhook')">Подключить /start к SellerKit</button>
+<p id="telegramWebhookSetupStatus" class="muted" role="status"></p>
+</div>
+<div>
+<button class="secondary" type="button" onclick="manageTelegramStart(this, 'admin_telegram_webhook_status')">Проверить подключение /start</button>
+<p id="telegramWebhookCheckStatus" class="muted" role="status"></p>
+</div>
 </div>
 <button class="secondary" onclick="loadSupportReports()">🔄 Обновить обращения</button>
 <div id="reportStatusTabs" hidden>
@@ -4799,18 +4808,19 @@ async function buyPlan(method){
  if(method==="manager") Telegram.WebApp.openTelegramLink(data.url);else Telegram.WebApp.openLink(data.url);
  }catch(e){status.textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
-async function manageTelegramStart(action){
- const status=$("telegramWebhookStatus");
- const buttons=$("telegramWebhookControls").querySelectorAll("button");
- buttons.forEach(control=>control.disabled=true);
- status.textContent=action==="admin_install_telegram_webhook" ? "Подключаем Telegram…" : "Проверяем подключение…";
+async function manageTelegramStart(button, action){
+ if (button.disabled) return;
+ const installing=action==="admin_install_telegram_webhook";
+ const status=$(installing ? "telegramWebhookSetupStatus" : "telegramWebhookCheckStatus");
+ button.disabled=true;
+ status.textContent=installing ? "Подключаем Telegram…" : "Проверяем подключение…";
  try {
   const data=await billingRequest(action);
   status.textContent=data.message;
  } catch (error) {
   status.textContent=error.message;
  } finally {
-  buttons.forEach(control=>control.disabled=false);
+  button.disabled=false;
  }
 }
 async function testSupportPush(button){
