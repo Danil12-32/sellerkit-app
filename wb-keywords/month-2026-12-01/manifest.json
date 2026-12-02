@@ -1,0 +1,12 @@
+{
+  "period": "02.11.2026–01.12.2026",
+  "previousPeriod": "03.10.2026–01.11.2026",
+  "platform": "Wildberries",
+  "count": 100000,
+  "parts": [
+    "01.json",
+    "02.json",
+    "03.json",
+    "04.json"
+  ]
+}

@@ -4,15 +4,15 @@
     "format": "parts"
   },
   "week": {
-    "path": "week-2026-11-26/manifest.json",
+    "path": "week-2026-12-01/manifest.json",
     "format": "parts"
   },
   "month": {
-    "path": "month-2026-11-26/manifest.json",
+    "path": "month-2026-12-01/manifest.json",
     "format": "parts"
   },
   "quarter": {
-    "path": "quarter-2026-11-26/manifest.json",
+    "path": "quarter-2026-12-01/manifest.json",
     "format": "parts"
   }
 }
