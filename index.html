@@ -4480,6 +4480,7 @@ function openRequestedPage(){
  ).toLowerCase();
  if(["ai","studio","ai-studio"].includes(selected))openPage("ai");
  else if(["series","designer","ai-series","pack"].includes(selected))openPage("ai-series");
+ else if(selected==="plans"){window.addEventListener("DOMContentLoaded",()=>openPage("plans"),{once:true});}
 }
 adminDesignModeChanged();
 openRequestedPage();
