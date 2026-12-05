@@ -955,8 +955,12 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <div class="card"><h2>Подписка SellerKit</h2><p id="billingAccess" aria-live="polite"></p>
 
 <fieldset class="planCards"><legend>Выбери тариф</legend>
-<label><input type="radio" name="billingPlan" value="week" checked><span><strong>Неделя</strong> <b>350 ₽</b><small>7 дней · 30 генераций</small></span></label><label><input type="radio" name="billingPlan" value="month" ><span><strong>Месяц</strong> <b>990 ₽</b><small>30 дней · 120 генераций</small></span></label><label><input type="radio" name="billingPlan" value="plus"><span><strong>Месяц Плюс</strong> <b>1 250 ₽</b><small>30 дней · 300 генераций</small><em>4,17 ₽ за генерацию · на 49% дешевле «Месяца»</em></span></label>
+<label><input type="radio" name="billingPlan" value="mini_v1" checked><span><strong>Мини</strong> <b>29 ₽</b><small>3 дня · 10 генераций</small></span></label>
+<label><input type="radio" name="billingPlan" value="work_v2"><span><strong>Рабочий</strong> <b>299 ₽</b><small>30 дней · 120 генераций</small></span></label>
+<label><input type="radio" name="billingPlan" value="season_v2"><span><strong>На сезон</strong> <b>649 ₽</b><small>90 дней · 300 генераций</small></span></label>
+<label><input type="radio" name="billingPlan" value="halfyear_v1"><span><strong>На полгода</strong> <b>899 ₽</b><small>180 дней · 500 генераций</small></span></label>
 </fieldset>
+<p class="muted"><small>ИИ-ассистент входит в каждый платный тариф. Срок и количество генераций зависят от выбранного пакета.</small></p>
 <p class="muted"><small>Разовая оплата. При продлении действующего платного доступа оставшиеся дни и генерации сохраняются.</small></p>
 <p id="carryoverNote" class="muted" hidden><small>После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.</small></p>
 <button class="wide" onclick="buyPlan('sbp')">Оплатить по СБП</button>
@@ -1342,7 +1346,7 @@ function renderAdminUser(user){
  const details=document.createElement("small");
  details.textContent=({
   pending:"Пробный доступ ещё не начался",
-  trial:expiry?"Пробный доступ до "+expiry:"Пробный доступ",
+  trial:"Пробные генерации без срока действия",
   paid:expiry?"Подписка до "+expiry:"Подписка",
   expired:"Срок доступа закончился"
  })[access?.kind]||"";
@@ -4444,10 +4448,13 @@ async function loadTelegramBalance(manual=false){
    const access=await billingRequest("access");
    const active=access.until>Date.now();
    applyReleaseCapabilities(access);
-   display.textContent=active||access.carryoverAvailable&&access.until?number(access.credits):access.until?"0":"15";
-   const accessStatus=active
-    ? (access.trial?"Пробный доступ":"Подписка")+" до "+new Date(access.until).toLocaleDateString("ru-RU")
-    : access.until?(access.carryoverAvailable?"Доступ истёк. Остаток будет доступен после оплаты.":"Срок доступа закончился."):"Пробный доступ · 5 дней с первой генерации.";
+   const trial=access.trial===true||!access.until;
+   const credits=Number.isSafeInteger(access.credits)?access.credits:0;
+   display.textContent=trial?number(!access.until&&access.trial!==true?15:credits):active||access.carryoverAvailable?number(credits):"0";
+   const accessStatus=trial
+    ? "17 инструментов. Пробные генерации без срока действия. ИИ-ассистент открывается после оплаты."
+    : active?"Подписка до "+new Date(access.until).toLocaleDateString("ru-RU")
+    :(access.carryoverAvailable?"Доступ истёк. Остаток будет доступен после оплаты.":"Срок доступа закончился.");
    status.textContent=manual?"Баланс обновлён. "+accessStatus:accessStatus;
   }catch(error){
    display.textContent="—";
@@ -4474,6 +4481,7 @@ function openRequestedPage(){
  ).toLowerCase();
  if(["ai","studio","ai-studio"].includes(selected))openPage("ai");
  else if(["series","designer","ai-series","pack"].includes(selected))openPage("ai-series");
+ else if(selected==="plans"){window.addEventListener("DOMContentLoaded",()=>openPage("plans"),{once:true});}
 }
 adminDesignModeChanged();
 openRequestedPage();
@@ -4782,7 +4790,15 @@ async function billingRequest(action,fields={}) {
 }
 async function refreshAccess(){
  const el=document.getElementById("billingAccess");
- try {const a=await billingRequest("access");applyReleaseCapabilities(a);el.textContent=a.until>Date.now()?(a.trial?"Пробный доступ":"Подписка")+" до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:a.until?"Срок доступа закончился.":"15 пробных генераций на 5 дней с первого использования.";}catch(e){el.textContent=e.message;}
+ try {
+  const a=await billingRequest("access");
+  applyReleaseCapabilities(a);
+  const trial=a.trial===true||!a.until;
+  const credits=!a.until&&a.trial!==true?15:a.credits;
+  el.textContent=trial
+    ? "17 инструментов · осталось генераций: "+credits+" · без срока действия. ИИ-ассистент открывается после оплаты."
+    : a.until>Date.now()?"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:"Срок доступа закончился.";
+ }catch(e){el.textContent=e.message;}
 }
 async function buyPlan(method){
  const buttons=document.querySelectorAll("#plans button:not(.back)");
