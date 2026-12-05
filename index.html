@@ -1342,7 +1342,7 @@ function renderAdminUser(user){
  const details=document.createElement("small");
  details.textContent=({
   pending:"Пробный доступ ещё не начался",
-  trial:expiry?"Пробный доступ до "+expiry:"Пробный доступ",
+  trial:"Пробные генерации без срока действия",
   paid:expiry?"Подписка до "+expiry:"Подписка",
   expired:"Срок доступа закончился"
  })[access?.kind]||"";
@@ -4444,10 +4444,13 @@ async function loadTelegramBalance(manual=false){
    const access=await billingRequest("access");
    const active=access.until>Date.now();
    applyReleaseCapabilities(access);
-   display.textContent=active||access.carryoverAvailable&&access.until?number(access.credits):access.until?"0":"15";
-   const accessStatus=active
-    ? (access.trial?"Пробный доступ":"Подписка")+" до "+new Date(access.until).toLocaleDateString("ru-RU")
-    : access.until?(access.carryoverAvailable?"Доступ истёк. Остаток будет доступен после оплаты.":"Срок доступа закончился."):"Пробный доступ · 5 дней с первой генерации.";
+   const trial=access.trial===true||!access.until;
+   const credits=Number.isSafeInteger(access.credits)?access.credits:0;
+   display.textContent=trial?number(!access.until&&access.trial!==true?15:credits):active||access.carryoverAvailable?number(credits):"0";
+   const accessStatus=trial
+    ? "17 инструментов. Пробные генерации без срока действия. ИИ-ассистент открывается после оплаты."
+    : active?"Подписка до "+new Date(access.until).toLocaleDateString("ru-RU")
+    :(access.carryoverAvailable?"Доступ истёк. Остаток будет доступен после оплаты.":"Срок доступа закончился.");
    status.textContent=manual?"Баланс обновлён. "+accessStatus:accessStatus;
   }catch(error){
    display.textContent="—";
@@ -4782,7 +4785,15 @@ async function billingRequest(action,fields={}) {
 }
 async function refreshAccess(){
  const el=document.getElementById("billingAccess");
- try {const a=await billingRequest("access");applyReleaseCapabilities(a);el.textContent=a.until>Date.now()?(a.trial?"Пробный доступ":"Подписка")+" до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:a.until?"Срок доступа закончился.":"15 пробных генераций на 5 дней с первого использования.";}catch(e){el.textContent=e.message;}
+ try {
+  const a=await billingRequest("access");
+  applyReleaseCapabilities(a);
+  const trial=a.trial===true||!a.until;
+  const credits=!a.until&&a.trial!==true?15:a.credits;
+  el.textContent=trial
+    ? "17 инструментов · осталось генераций: "+credits+" · без срока действия. ИИ-ассистент открывается после оплаты."
+    : a.until>Date.now()?"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:"Срок доступа закончился.";
+ }catch(e){el.textContent=e.message;}
 }
 async function buyPlan(method){
  const buttons=document.querySelectorAll("#plans button:not(.back)");
