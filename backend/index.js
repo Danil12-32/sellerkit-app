@@ -517,10 +517,9 @@ async function addAdminGenerationAccess(sql, user) {
   }
   try {
     const access = await billing.balance(sql, user.telegramId);
-    const kind = !access.until ? "pending"
-      : access.until <= Date.now() ? "expired"
-      : access.trial ? "trial" : "paid";
-    const remaining = kind === "pending" ? 15 : access.credits;
+    const kind = access.trial === true ? "trial"
+      : access.until <= Date.now() ? "expired" : "paid";
+    const remaining = access.credits;
     return { ...user, generationAccess: { kind, remaining, until: access.until } };
   } catch (error) {
     console.warn("Admin generation access:", classifyYdbError(error, "ADMIN_ACCESS_READ_FAILED"));
@@ -1490,7 +1489,7 @@ async function telegramWebhookSettings(action, user, origin) {
 function telegramStartMessage(accepted) {
   if (accepted) {
     return {
-      text: "Добро пожаловать в SellerKit Studio! 👋\n\nТебе доступны 17 инструментов для работы с товарами. Начни с «Расчёта», если хочешь проверить прибыль, или открой «Функции» и выбери задачу.",
+      text: "Добро пожаловать в SellerKit Studio! 👋\n\nВ пробном доступе — 17 инструментов и 15 генераций без срока действия. ИИ-ассистент открывается после оплаты. Начни с «Расчёта» или открой «Функции» и выбери задачу.",
       reply_markup: { inline_keyboard: [[{
         text: "✨ Открыть SellerKit Studio", web_app: { url: SELLERKIT_APP_URL }
       }]] }
