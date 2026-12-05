@@ -2,7 +2,12 @@
 export const plans = Object.freeze({
   week: { days: 7, rubles: 350, credits: 30 },
   month: { days: 30, rubles: 990, credits: 120 },
-  plus: { days: 30, rubles: 1250, credits: 300 }
+  plus: { days: 30, rubles: 1250, credits: 300 },
+
+  // Use new IDs when prices change so outstanding orders keep their original terms.
+  starter_v1: { days: 7, rubles: 49, credits: 20 },
+  work_v1: { days: 30, rubles: 199, credits: 100 },
+  season_v1: { days: 90, rubles: 499, credits: 300 },
 });
 
 export async function createPayment({orderId, planId, method}, env = process.env) {
