@@ -15,6 +15,11 @@ async function write(sql, key, value) {
 }
 
 const DAY_MS = 86400000;
+const TRIAL_CREDITS = 15;
+
+function trialBalance() {
+  return {until:0,credits:TRIAL_CREDITS,trial:true};
+}
 
 function accessStartedAt(previous, now) {
   const startedAt = previous?.accessStartedAt;
@@ -124,7 +129,7 @@ export async function settle(sql,id,receipt) {
     const key = "user:"+o.userId;
     const previous = await read(tx,key);
     const now = Date.now();
-    const term = confirmedTerm(o.planId,previous?.until || 0,now);
+    const term = confirmedTerm(o.planId,previous?.trial === true ? 0 : previous?.until || 0,now);
     const credits = (previous?.credits ?? 15) + plan.credits;
     await write(tx,key,{...previous,until:term.until,credits,trial:false,paidBefore:true,
       accessStartedAt:accessStartedAt(previous,now)});
@@ -151,14 +156,15 @@ export async function settle(sql,id,receipt) {
 }
 
 export async function balance(sql,id) {
-  return await read(sql,"user:"+id) || {until:0,credits:0};
+  const account = await read(sql,"user:"+id);
+  return !account ? trialBalance() : account.trial === true ? {...account,until:0} : account;
 }
 
 export async function reserve(sql,id) {
   return sql.begin(async tx => {
     const key = "user:"+id;
-    const account = await read(tx,key) || {until:Date.now()+5*86400000,credits:15,trial:true};
-    if ( account.until<=Date.now() || account.credits<=0) return false;
+    const account = await balance(tx,id);
+    if (account.credits<=0 || (account.trial !== true && account.until<=Date.now())) return false;
     await write(tx,key,{...account,credits:account.credits-1});
     return true;
   });
@@ -166,7 +172,9 @@ export async function reserve(sql,id) {
 
 export async function refund(sql,id) {
   await sql.begin(async tx => {
-    const account = await balance(tx,id);
-    if (account.until>Date.now()) await write(tx,"user:"+id,{...account,credits:account.credits+1});
+    const account = await read(tx,"user:"+id);
+    if (account && (account.trial === true || account.until>Date.now())) {
+      await write(tx,"user:"+id,{...account,credits:account.credits+1});
+    }
   });
 }
