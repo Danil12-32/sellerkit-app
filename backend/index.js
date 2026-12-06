@@ -1290,7 +1290,7 @@ async function designerAccess(user) {
   };
 }
 
-async function designerQuestionQuota(userId, { reserve = false } = {}) {
+async function designerQuestionQuota(userId, { reserve = false, releaseResetAt } = {}) {
   const db = await ydbQuery();
   const key = new Text("assistant:usage:" + userId);
   const checkQuota = async runQuery => {
@@ -1304,8 +1304,10 @@ async function designerQuestionQuota(userId, { reserve = false } = {}) {
     if (!Number.isSafeInteger(used) || used < 0) throw Error("Invalid assistant usage");
 
     const reserved = reserve && used < ASSISTANT_DAILY_LIMIT;
-    const counted = reserved ? used + 1 : used;
-    if (reserved) {
+    const resetAt = (day + 1) * ASSISTANT_DAY_MS;
+    const released = releaseResetAt === resetAt && used > 0;
+    const counted = Number(reserved) - Number(released) + used;
+    if (reserved || released) {
       await runQuery`
         DECLARE $id AS Utf8;
         DECLARE $record AS Utf8;
@@ -1317,15 +1319,24 @@ async function designerQuestionQuota(userId, { reserve = false } = {}) {
       usage: {
         dailyLimit: ASSISTANT_DAILY_LIMIT,
         remaining: Math.max(0, ASSISTANT_DAILY_LIMIT - counted),
-        resetAt: (day + 1) * ASSISTANT_DAY_MS
+        resetAt
       }
     };
   };
-  return reserve ? db.begin(checkQuota) : checkQuota(db);
+  return reserve || releaseResetAt !== undefined ? db.begin(checkQuota) : checkQuota(db);
 }
 
 async function handleDesignerChat(body, user, origin) {
   let usage;
+  let releaseResetAt;
+  const releaseQuestion = async () => {
+    if (releaseResetAt === undefined) return;
+    try {
+      ({ usage } = await designerQuestionQuota(String(user.id), { releaseResetAt }));
+    } catch (error) {
+      console.warn("SellerKit assistant quota rollback:", error?.name || "unknown");
+    }
+  };
   try {
     const access = await designerAccess(user);
     if (body.action === "assistant_access") {
@@ -1365,6 +1376,7 @@ async function handleDesignerChat(body, user, origin) {
     const quota = await designerQuestionQuota(String(user.id), { reserve: true });
     usage = quota.usage;
     if (!quota.reserved) return response(429, { error: "ASSISTANT_LIMIT", resetAt: usage.resetAt, usage }, origin);
+    releaseResetAt = usage.resetAt;
 
     const result = await fetch("https://api.vsegpt.ru/v1/chat/completions", {
       method: "POST",
@@ -1383,18 +1395,23 @@ async function handleDesignerChat(body, user, origin) {
     const data = result.ok ? await result.json().catch(() => null) : null;
     const answer = data?.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) {
+      await releaseQuestion();
       return response(result.status === 429 ? 429 : 502, { error: "ASSISTANT_UNAVAILABLE", usage }, origin);
     }
     const [, outcome, content] = ASSISTANT_RESULT.exec(answer.trim()) || [];
     const text = outcome === "SELLERKIT_ANSWER" ? content.trim() : "";
     const reply = text && !text.startsWith("SELLERKIT_OFF_TOPIC") ? text : assistantWebsiteOutline(normalized);
-    if (!reply && !outcome) return response(502, { error: "ASSISTANT_UNAVAILABLE", usage }, origin);
+    if (!reply && !outcome) {
+      await releaseQuestion();
+      return response(502, { error: "ASSISTANT_UNAVAILABLE", usage }, origin);
+    }
     return response(200, {
       answer: (reply || ASSISTANT_OFF_TOPIC).slice(0, 6000),
       remaining: usage.remaining,
       usage
     }, origin);
   } catch (error) {
+    await releaseQuestion();
     const timeout = ["AbortError", "TimeoutError"].includes(error?.name);
     if (!timeout) console.warn("SellerKit assistant:", error?.name || "unknown");
     return response(timeout ? 504 : 503, { error: timeout ? "ASSISTANT_TIMEOUT" : "ASSISTANT_UNAVAILABLE", usage }, origin);
