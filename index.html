@@ -298,7 +298,7 @@ nav button.active{
 .winter #home h1::after{content:"🎄";display:inline-block;margin-left:.45em;font-size:.82em}
 .winter #profile .balance{border:1px solid #55755a;background-image:radial-gradient(ellipse at 100% 0%,#375741 0,transparent 45%)}
 .winter #profile .balance>.muted::after,.winter #billingStatus:not(:empty)::before,.winter #bugStatus:not(:empty)::before{content:" ✧ ";color:#f0ce83}
-@media(pointer:coarse){.winter :is(#textStatus,#pushStatus,#reportsStatus,[id*="bug" i][role=status]):not(:empty){border-left:2px solid #b6d8bd;padding-left:8px}}
+@media(pointer:coarse){.winter :is(#textStatus,#reportsStatus,[id*="bug" i][role=status]):not(:empty){border-left:2px solid #b6d8bd;padding-left:8px}}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.winter body::after{content:"";position:fixed;inset:0;z-index:8;pointer-events:none;opacity:.33;background-image:radial-gradient(circle,#fff 1px,transparent 2px),radial-gradient(circle,#ddd 1px,transparent 2px);background-size:160px 200px,230px 300px;animation:skSnow 26s linear infinite}@keyframes skSnow{to{background-position:32px 600px,32px 600px}}}
 </style><script>const season=new Date();if(season.getMonth()===11||season.getMonth()===10&&season.getDate()>=20||season.getMonth()===0&&season.getDate()<=14)document.documentElement.classList.add("winter");</script><style>
 nav{gap:5px;padding:7px max(7px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom));background:#101f18;border-top:1px solid #53785f;box-shadow:0 -8px 28px #08100bd9}
@@ -972,8 +972,8 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <h2>Пригласить друга</h2>
 <p id="bonusUnavailable" role="status">Приглашения пока недоступны.</p>
 <div id="bonusShare" hidden>
-<p><strong>14 дней доступа и 30 генераций</strong> за первую подтверждённую оплату друга по твоей ссылке.</p>
-<p class="muted">Бонус прибавится к твоему остатку автоматически.</p>
+<p><strong>30 генераций</strong> за первую подтверждённую оплату друга по твоей ссылке. Бонус начислится автоматически.</p>
+<p class="muted">Если ты уже покупал тариф, бонус также добавит 14 дней платного доступа. ИИ‑ассистент доступен в период платного доступа. Пробные и бонусные генерации сами по себе его не открывают.</p>
 <button class="wide" onclick="shareApp()">Поделиться ссылкой</button>
 </div>
 </div>
@@ -1095,8 +1095,6 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <button class="back" onclick="openPage('profile')">← В профиль</button>
 <div class="card">
 <h2>📥 Входящие обращения</h2>
-<p class="muted">Заявки сохраняются в YDB, даже когда Telegram-уведомления недоступны.</p>
-<button class="secondary" id="supportPushTest" hidden onclick="testSupportPush(this)">Проверить уведомления Telegram</button><p id="pushStatus" role="status"></p>
 <button class="secondary" onclick="loadSupportReports()">🔄 Обновить обращения</button>
 <div id="reportStatusTabs" hidden>
 <div class="actions">
@@ -4359,7 +4357,6 @@ try{
   if(user){
     if(String(user.id)==="1046253780"){
       $("adminReportsTile").style.display="flex";
-      $("supportPushTest").hidden=false;
       $("adminUsersTile").style.display="flex";
       $("adminAiPilot").style.display="block";
       $("aiOwnerLegacyToggle").style.display="block";
@@ -4808,12 +4805,6 @@ async function buyPlan(method){
  const link=document.createElement("a");link.href=data.url;link.textContent=method==="manager"?"Открыть чат с менеджером":"Открыть счёт";status.replaceChildren(link);
  if(method==="manager") Telegram.WebApp.openTelegramLink(data.url);else Telegram.WebApp.openLink(data.url);
  }catch(e){status.textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}
-}
-async function testSupportPush(button){
- button.disabled=true;
- const status=document.getElementById("pushStatus");
- try {status.textContent=(await billingRequest("test_support_push")).message;}
- catch(e){status.textContent=e.message;}finally{button.disabled=false;}
 }
 async function approveOrder(button){
  const status=$("manualStatus"), input=$("manualOrder");
