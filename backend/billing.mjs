@@ -148,8 +148,8 @@ export async function settle(sql,id,receipt) {
     const result = await fetch("https://api.telegram.org/bot"+process.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({chat_id:order.userId,text:order.message}),signal:AbortSignal.timeout(8000)
-    });
-    if (!result.ok) throw Error("NOTIFICATION_PENDING");
+    }).catch(() => null);
+    if (!result?.ok) throw Error("NOTIFICATION_PENDING");
     await write(sql,id,{...order,notified:true});
   }
   return {message:order.message};
@@ -173,7 +173,7 @@ export async function reserve(sql,id) {
 export async function refund(sql,id) {
   await sql.begin(async tx => {
     const account = await read(tx,"user:"+id);
-    if (account && (account.trial === true || account.until>Date.now())) {
+    if (account) {
       await write(tx,"user:"+id,{...account,credits:account.credits+1});
     }
   });
