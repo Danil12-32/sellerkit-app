@@ -964,6 +964,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <p class="muted"><small>Разовая оплата. При продлении действующего платного доступа оставшиеся дни и генерации сохраняются.</small></p>
 <p id="carryoverNote" class="muted" hidden><small>После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.</small></p>
 <button class="wide" id="sbpCheckoutButton" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
+<p id="sbpStatus" role="status" hidden></p>
 <button class="secondary wide" onclick="requestPlanFromManager()">Оплатить через менеджера ↗</button>
 <small>Личный Telegram автора · <a href="https://t.me/danyaaarrrrr52">@danyaaarrrrr52</a></small><p id="billingStatus" role="status"></p></div></section><section class="page" id="bonuses">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
@@ -4798,56 +4799,96 @@ async function refreshAccess(){
 }
 let sbpCheckout;
 let sbpPreparation;
-let sbpFallbackUntil=0;
+let sbpOpening=false;
+
+async function requestSbp(action,fields,timeout){
+ const res=await fetch(SELLERKIT_API_URL,{
+  method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+  body:JSON.stringify({action,...fields}),signal:AbortSignal.timeout(timeout)
+ });
+ const data=await res.json();
+ if(!res.ok) throw Error(data.error||"PAYMENT_REQUEST_FAILED");
+ return data;
+}
+
 function prepareSbpCheckout(){
  const app=window.Telegram?.WebApp;
- const button=document.getElementById("sbpCheckoutButton");
- if(!app?.initData || !button || sbpPreparation || Date.now()<sbpFallbackUntil) return;
+ if(!app?.initData) return Promise.resolve(null);
  const plan=document.querySelector('[name="billingPlan"]:checked')?.value;
- if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan)) return;
- sbpCheckout=null;
- button.disabled=true;
- button.textContent="Готовим оплату…";
- sbpPreparation=(async()=>{
-  try{
-   const res=await fetch(SELLERKIT_API_URL,{
-    method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-    body:JSON.stringify({action:"web_payment_handoff",initData:app.initData}),
-    signal:AbortSignal.timeout(8000)
-   });
-   const data=await res.json();
-   if(!res.ok || !/^[a-f0-9]{32}$/.test(data.sessionId) || !/^[a-f0-9]{64}$/.test(data.browserKey)) throw Error("HANDOFF");
+ if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan)){
+  return Promise.resolve(sbpCheckout);
+ }
+ if(sbpPreparation) return sbpPreparation;
+ sbpPreparation=requestSbp("web_payment_handoff",{initData:app.initData},12000)
+  .then(data=>{
+   if(!/^[a-f0-9]{32}$/.test(data.sessionId) || !/^[a-f0-9]{64}$/.test(data.browserKey)) return null;
    sbpCheckout={sessionId:data.sessionId,browserKey:data.browserKey,expiresAt:Date.now()+8*60*1000};
-  }catch{
-   sbpFallbackUntil=Date.now()+15000;
-  }finally{
-   sbpPreparation=null;
-   button.disabled=false;
-   button.textContent="Оплатить по СБП ↗";
-  }
- })();
+   return sbpCheckout;
+  })
+  .catch(()=>null)
+  .finally(()=>{sbpPreparation=null;});
+ return sbpPreparation;
 }
-document.getElementById("plans").addEventListener("change",event=>{
- if(event.target.name==="billingPlan") prepareSbpCheckout();
-});
-function openSbpCheckout(){
+
+async function openSbpCheckout(){
  const plan=document.querySelector('[name="billingPlan"]:checked');
- if(!plan) return;
- const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
- url.searchParams.set("plan",plan.value);
- if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan.value)){
-  sbpCheckout.planId=plan.value;
-  url.hash="payment="+sbpCheckout.sessionId+"."+sbpCheckout.browserKey;
- }else if(window.Telegram?.WebApp?.initData && Date.now()>=sbpFallbackUntil){
-  prepareSbpCheckout();
-  return;
- }
+ if(!plan || sbpOpening) return;
  const app=window.Telegram?.WebApp;
- if(app?.initData && typeof app.openLink==="function"){
-  app.openLink(url.href);
+ if(!app?.initData){
+  const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
+  url.searchParams.set("plan",plan.value);
+  window.location.assign(url.href);
   return;
  }
- window.location.assign(url.href);
+ const button=document.getElementById("sbpCheckoutButton");
+ const status=document.getElementById("sbpStatus");
+ const plans=plan.closest("fieldset");
+ const planId=plan.value;
+ sbpOpening=true;
+ plans.disabled=button.disabled=true;
+ status.hidden=false;
+ status.textContent="Открываем оплату по СБП…";
+ try {
+  const checkout=await prepareSbpCheckout();
+  if(!checkout) throw Error("HANDOFF_UNAVAILABLE");
+  checkout.planId=planId;
+  const {sessionId,browserKey}=checkout;
+  const payment=await requestSbp("web_payment_create",{sessionId,browserKey,planId},24000);
+  if(payment.status==="paid"){
+   sbpCheckout=null;
+   status.textContent="Этот платёж уже подтверждён.";
+   refreshAccess();
+   return;
+  }
+  if(payment.status==="creating"){
+   status.textContent="Счёт ещё создаётся. Через несколько секунд нажми «Оплатить по СБП» ещё раз.";
+   return;
+  }
+  if(payment.status!=="payment"){
+   sbpCheckout=null;
+   throw Error("PAYMENT_NOT_READY");
+  }
+  const url=new URL(payment.url);
+  if(url.protocol!=="https:") throw Error("INVALID_PAYMENT_URL");
+  checkout.expiresAt=Math.max(checkout.expiresAt,Date.now()+15*60*1000);
+  const link=document.createElement("a");
+  link.href=url.href;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="Открыть счёт по СБП";
+  status.replaceChildren(link);
+  if(typeof app.openLink==="function"){
+   link.addEventListener("click",event=>{event.preventDefault();app.openLink(url.href);});
+   try { app.openLink(url.href); } catch {}
+  }else{
+   window.location.assign(url.href);
+  }
+ }catch{
+  status.textContent="Не удалось открыть оплату. Нажми «Оплатить по СБП» ещё раз.";
+ }finally{
+  sbpOpening=false;
+  plans.disabled=button.disabled=false;
+ }
 }
 async function requestPlanFromManager(){
  const buttons=document.querySelectorAll("#plans button:not(.back)");
