@@ -49,7 +49,7 @@
     <p class="muted">Разовая оплата. Platega покажет итоговую сумму с комиссией до подтверждения.</p>
     <p id="status" role="status">Для оплаты понадобится аккаунт Telegram, которым ты пользуешься в SellerKit.</p>
     <button id="start" type="button" disabled>Подтвердить аккаунт</button>
-    <a id="telegram" class="button" target="_blank" rel="noopener noreferrer" hidden>Открыть Telegram</a>
+    <a id="telegram" class="button" rel="noreferrer" hidden>Открыть Telegram</a>
     <button id="check" type="button" class="secondary" hidden>Проверить статус</button>
     <button id="pay" type="button" hidden>Перейти к оплате по СБП</button>
     <button id="restart" class="secondary" type="button" hidden>Начать заново</button>
@@ -72,6 +72,12 @@
   let session;
   try { session = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
   if (requestedPlan && session && session.planId !== requestedPlan.value) session = null;
+  const handoff = /^#payment=([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(location.hash);
+  if (handoff) {
+    history.replaceState(null, "", location.pathname + location.search);
+    session = { sessionId: handoff[1], browserKey: handoff[2], planId: requestedPlan?.value };
+    try { sessionStorage.setItem(storageKey, JSON.stringify(session)); } catch {}
+  }
   const initialPlan = requestedPlan || planInputs.find(input => input.value === session?.planId);
   if (initialPlan) initialPlan.checked = true;
   let activeStatus = "initial";
@@ -84,7 +90,7 @@
     const messages = {
       initial: "Для оплаты понадобится аккаунт Telegram, которым ты пользуешься в SellerKit.",
       link: "Открой Telegram и нажми «Запустить». Затем вернись сюда и проверь статус.",
-      ready: "Аккаунт подтверждён. Можно перейти к оплате.",
+      ready: "Можно перейти к оплате по СБП.",
       creating: "Создаём платёж. Проверь статус через несколько секунд.",
       payment: "Счёт создан. После оплаты обнови статус.",
       paid: "Оплата подтверждена. Подписка уже доступна в SellerKit.",
@@ -165,6 +171,7 @@
     if (activeStatus === "link" || activeStatus === "payment") request();
   });
   if (session) {
+    if (handoff) elements.status.textContent = "Загружаем оплату…";
     await setLink();
     await request();
     elements.start.disabled = false;
