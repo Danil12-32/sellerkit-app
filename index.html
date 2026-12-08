@@ -963,7 +963,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <p class="muted"><small>ИИ-ассистент входит в каждый платный тариф. Срок и количество генераций зависят от выбранного пакета.</small></p>
 <p class="muted"><small>Разовая оплата. При продлении действующего платного доступа оставшиеся дни и генерации сохраняются.</small></p>
 <p id="carryoverNote" class="muted" hidden><small>После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.</small></p>
-<p class="muted"><small>Оплата по СБП доступна на отдельной веб-странице SellerKit.</small></p>
+<button class="wide" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
 <button class="secondary wide" onclick="requestPlanFromManager()">Оплатить через менеджера ↗</button>
 <small>Личный Telegram автора · <a href="https://t.me/danyaaarrrrr52">@danyaaarrrrr52</a></small><p id="billingStatus" role="status"></p></div></section><section class="page" id="bonuses">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
@@ -4795,6 +4795,18 @@ async function refreshAccess(){
     ? "17 инструментов · осталось генераций: "+credits+" · без срока действия. ИИ-ассистент открывается после оплаты."
     : a.until>Date.now()?"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:"Срок доступа закончился.";
  }catch(e){el.textContent=e.message;}
+}
+function openSbpCheckout(){
+ const plan=document.querySelector('[name="billingPlan"]:checked');
+ if(!plan) return;
+ const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
+ url.searchParams.set("plan",plan.value);
+ const app=window.Telegram?.WebApp;
+ if(app?.initData && typeof app.openLink==="function"){
+  app.openLink(url.href);
+  return;
+ }
+ window.location.assign(url.href);
 }
 async function requestPlanFromManager(){
  const buttons=document.querySelectorAll("#plans button:not(.back)");
