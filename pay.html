@@ -66,8 +66,14 @@
   const elements = Object.fromEntries(["plans", "status", "start", "telegram", "check", "pay", "restart"]
     .map(id => [id, document.getElementById(id)]));
   const storageKey = "sellerkit-web-payment";
+  const planInputs = Array.from(elements.plans.querySelectorAll('input[name="plan"]'));
+  const planFromUrl = new URLSearchParams(location.search).get("plan");
+  const requestedPlan = planInputs.find(input => input.value === planFromUrl);
   let session;
   try { session = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
+  if (requestedPlan && session && session.planId !== requestedPlan.value) session = null;
+  const initialPlan = requestedPlan || planInputs.find(input => input.value === session?.planId);
+  if (initialPlan) initialPlan.checked = true;
   let activeStatus = "initial";
   let busy = false;
   const hex = size => Array.from(crypto.getRandomValues(new Uint8Array(size)),
@@ -102,6 +108,10 @@
     elements.check.disabled = elements.pay.disabled = elements.restart.disabled = true;
     try {
       const selected = document.querySelector('[name="plan"]:checked');
+      if (create && activeStatus === "ready") {
+        session.planId = selected.value;
+        sessionStorage.setItem(storageKey, JSON.stringify(session));
+      }
       const response = await fetch(api, {
         method: "POST", cache: "no-store",
         headers: { "Content-Type": "application/json" },
@@ -132,7 +142,11 @@
 
   elements.start.addEventListener("click", async () => {
     try {
-      session = { sessionId: hex(16), browserKey: hex(32) };
+      session = {
+        sessionId: hex(16),
+        browserKey: hex(32),
+        planId: document.querySelector('[name="plan"]:checked').value
+      };
       sessionStorage.setItem(storageKey, JSON.stringify(session));
       await setLink();
       show("link");
