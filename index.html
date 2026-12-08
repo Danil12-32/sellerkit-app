@@ -963,7 +963,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <p class="muted"><small>ИИ-ассистент входит в каждый платный тариф. Срок и количество генераций зависят от выбранного пакета.</small></p>
 <p class="muted"><small>Разовая оплата. При продлении действующего платного доступа оставшиеся дни и генерации сохраняются.</small></p>
 <p id="carryoverNote" class="muted" hidden><small>После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.</small></p>
-<button class="wide" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
+<button class="wide" id="sbpCheckoutButton" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
 <button class="secondary wide" onclick="requestPlanFromManager()">Оплатить через менеджера ↗</button>
 <small>Личный Telegram автора · <a href="https://t.me/danyaaarrrrr52">@danyaaarrrrr52</a></small><p id="billingStatus" role="status"></p></div></section><section class="page" id="bonuses">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
@@ -1162,7 +1162,7 @@ function toggleAiAdvanced(show){
  element.style.display=(show===true||element.style.display==="none")?"block":"none";
 }
 function openPage(id){
- if(id==='plans') refreshAccess();
+ if(id==='plans'){refreshAccess(); prepareSbpCheckout();}
  if(id==="bonuses")loadTelegramBalance();
  if(["ai","ai-series"].includes(id))id="functions";
  const page=$(id);
@@ -4796,11 +4796,52 @@ async function refreshAccess(){
     : a.until>Date.now()?"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:"Срок доступа закончился.";
  }catch(e){el.textContent=e.message;}
 }
+let sbpCheckout;
+let sbpPreparation;
+let sbpFallbackUntil=0;
+function prepareSbpCheckout(){
+ const app=window.Telegram?.WebApp;
+ const button=document.getElementById("sbpCheckoutButton");
+ if(!app?.initData || !button || sbpPreparation || Date.now()<sbpFallbackUntil) return;
+ const plan=document.querySelector('[name="billingPlan"]:checked')?.value;
+ if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan)) return;
+ sbpCheckout=null;
+ button.disabled=true;
+ button.textContent="Готовим оплату…";
+ sbpPreparation=(async()=>{
+  try{
+   const res=await fetch(SELLERKIT_API_URL,{
+    method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+    body:JSON.stringify({action:"web_payment_handoff",initData:app.initData}),
+    signal:AbortSignal.timeout(8000)
+   });
+   const data=await res.json();
+   if(!res.ok || !/^[a-f0-9]{32}$/.test(data.sessionId) || !/^[a-f0-9]{64}$/.test(data.browserKey)) throw Error("HANDOFF");
+   sbpCheckout={sessionId:data.sessionId,browserKey:data.browserKey,expiresAt:Date.now()+8*60*1000};
+  }catch{
+   sbpFallbackUntil=Date.now()+15000;
+  }finally{
+   sbpPreparation=null;
+   button.disabled=false;
+   button.textContent="Оплатить по СБП ↗";
+  }
+ })();
+}
+document.getElementById("plans").addEventListener("change",event=>{
+ if(event.target.name==="billingPlan") prepareSbpCheckout();
+});
 function openSbpCheckout(){
  const plan=document.querySelector('[name="billingPlan"]:checked');
  if(!plan) return;
  const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
  url.searchParams.set("plan",plan.value);
+ if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan.value)){
+  sbpCheckout.planId=plan.value;
+  url.hash="payment="+sbpCheckout.sessionId+"."+sbpCheckout.browserKey;
+ }else if(window.Telegram?.WebApp?.initData && Date.now()>=sbpFallbackUntil){
+  prepareSbpCheckout();
+  return;
+ }
  const app=window.Telegram?.WebApp;
  if(app?.initData && typeof app.openLink==="function"){
   app.openLink(url.href);
