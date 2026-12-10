@@ -317,7 +317,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 #toolAnswer>div{padding:8px 0;border-bottom:1px solid #345344}
 #adminGrantForm label,#supportManagerForm label{display:block;margin:8px 0 3px}
 #adminGrantForm output,#supportManagerStatus{display:block;margin-top:8px}
-#cryptoCheckoutButton[hidden],#calcShipping[hidden],#calcBuyoutField[hidden],#calcParcelSize[hidden],#auditPhotos[hidden],#auditPhotoInput[hidden],#auditClearPhotos[hidden],#supportManagement[hidden],#adminGrantForm [hidden],#bonusShare[hidden],#bonusUnavailable[hidden],#carryoverNote[hidden]{display:none}
+#starsStatus[hidden],#cryptoCheckoutButton[hidden],#calcShipping[hidden],#calcBuyoutField[hidden],#calcParcelSize[hidden],#auditPhotos[hidden],#auditPhotoInput[hidden],#auditClearPhotos[hidden],#supportManagement[hidden],#adminGrantForm [hidden],#bonusShare[hidden],#bonusUnavailable[hidden],#carryoverNote[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="./assistant.css?v=3">
 </head>
@@ -864,6 +864,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <h2 style="margin:0">Личный кабинет</h2>
 <small id="telegramUser">SellerKit Studio</small>
 </div>
+<button id="profileLanguageSettings" class="secondary" type="button" aria-label="Настройки" title="Настройки" onclick="openPage('settings')" style="margin:0 0 0 auto;min-width:44px;min-height:44px;padding:8px;font-size:23px;line-height:1">⚙</button>
 </div>
 
 <div class="balance" style="margin-top:20px">
@@ -949,6 +950,20 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 </div>
 </section>
 
+<section class="page" id="settings">
+<button class="back" type="button" onclick="openPage('profile')">← В профиль</button>
+<div class="card">
+<h2>Настройки</h2>
+<label for="sellerkitLanguageSelect">Язык приложения</label>
+<select id="sellerkitLanguageSelect">
+<option value="ru" lang="ru">Русский</option>
+<option value="en" lang="en">English</option>
+<option value="de" lang="de">Deutsch</option>
+<option value="zh" lang="zh-Hans">简体中文</option>
+<option value="th" lang="th">ไทย</option>
+</select>
+</div>
+</section>
 <!-- БОНУСЫ -->
 <section class="page" id="plans">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
@@ -965,7 +980,9 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <p id="carryoverNote" class="muted" hidden><small>После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.</small></p>
 <button class="wide" id="sbpCheckoutButton" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
 <p id="sbpStatus" role="status" hidden></p>
-<button class="secondary wide" id="cryptoCheckoutButton" type="button" onclick="openCryptoCheckout()" hidden>Оплатить криптой ↗</button>
+<button class="secondary wide" id="cryptoCheckoutButton" type="button" onclick="openSbpCheckout('crypto')" hidden>Оплатить криптой ↗</button>
+<button class="secondary wide" id="starsCheckoutButton" type="button" onclick="openStarsCheckout()">Оплатить Telegram Stars ⭐</button>
+<p id="starsStatus" role="status" hidden></p>
 <button class="secondary wide" onclick="requestPlanFromManager()">Оплатить через менеджера ↗</button>
 <small>Личный Telegram автора · <a href="https://t.me/danyaaarrrrr52">@danyaaarrrrr52</a></small><p id="billingStatus" role="status"></p></div></section><section class="page" id="bonuses">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
@@ -4619,7 +4636,7 @@ $("makeText").onclick=async()=>{
   if(version!==requestVersion)return;
  }
  if(photos.length)status.textContent="Разбираем карточку по фото…";
- const requestBody=JSON.stringify({action:photos.length?"seller_photo_audit":"seller_text",initData,tool,input:payload,...(photos.length?{photos}:{})});
+ const requestBody=JSON.stringify({action:photos.length?"seller_photo_audit":"seller_text",initData,tool,language:window.sellerkitLanguage?.()||"ru",input:payload,...(photos.length?{photos}:{})});
  const send=()=>fetch(SELLERKIT_API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:requestBody});
  let res=await send(), data=await res.json().catch(()=>({}));
  if(version!==requestVersion)return;
@@ -4798,8 +4815,8 @@ async function refreshAccess(){
     : a.until>Date.now()?"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU")+" · Осталось генераций: "+a.credits:"Срок доступа закончился.";
  }catch(e){el.textContent=e.message;}
 }
-let sbpCheckout;
-let sbpPreparation;
+const paymentCheckouts = {};
+const paymentPreparations = {};
 let sbpOpening=false;
 
 async function requestSbp(action,fields,timeout){
@@ -4812,48 +4829,77 @@ async function requestSbp(action,fields,timeout){
  return data;
 }
 
-function prepareSbpCheckout(){
+function prepareSbpCheckout(method="sbp"){
+ const sbpCheckout=paymentCheckouts[method];
  const app=window.Telegram?.WebApp;
  if(!app?.initData) return Promise.resolve(null);
  const plan=document.querySelector('[name="billingPlan"]:checked')?.value;
  if(sbpCheckout?.expiresAt>Date.now() && (!sbpCheckout.planId || sbpCheckout.planId===plan)){
   return Promise.resolve(sbpCheckout);
  }
- if(sbpPreparation) return sbpPreparation;
- sbpPreparation=requestSbp("web_payment_handoff",{initData:app.initData},12000)
+ if(paymentPreparations[method]) return paymentPreparations[method];
+ paymentPreparations[method]=requestSbp("web_payment_handoff",{initData:app.initData},12000)
   .then(data=>{
    if(!/^[a-f0-9]{32}$/.test(data.sessionId) || !/^[a-f0-9]{64}$/.test(data.browserKey)) return null;
-   sbpCheckout={sessionId:data.sessionId,browserKey:data.browserKey,expiresAt:Date.now()+8*60*1000};
-   return sbpCheckout;
+   return paymentCheckouts[method]={sessionId:data.sessionId,browserKey:data.browserKey,expiresAt:Date.now()+8*60*1000};
   })
   .catch(()=>null)
-  .finally(()=>{sbpPreparation=null;});
- return sbpPreparation;
+  .finally(()=>{delete paymentPreparations[method];});
+ return paymentPreparations[method];
 }
 
 function updateCryptoCheckoutButton(){
  const planId=document.querySelector('[name="billingPlan"]:checked')?.value;
  document.getElementById("cryptoCheckoutButton").hidden=!planId||planId==="mini_v1";
+ if(planId) document.getElementById("starsCheckoutButton").textContent="Оплатить Telegram Stars · "+sellerStarPrices[planId]+" ⭐";
 }
 
-function openCryptoCheckout(){
- const planId=document.querySelector('[name="billingPlan"]:checked')?.value;
- if(!planId || planId==="mini_v1") return;
- const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
- url.searchParams.set("plan",planId);
+const sellerStarPrices = {mini_v1:20,work_v2:150,season_v2:330,halfyear_v1:450};
+
+async function openStarsCheckout(){
+ const status=document.getElementById("starsStatus");
+ status.hidden=false;
  const app=window.Telegram?.WebApp;
- if(typeof app?.openLink==="function"){
-  try {
-   app.openLink(url.href);
-   return;
-  }catch{}
+ if(!app?.initData || typeof app.openInvoice!=="function"){
+  status.textContent="Открой SellerKit из Telegram.";
+  return;
  }
- window.location.assign(url.href);
+ const button=document.getElementById("starsCheckoutButton");
+ const plan=document.querySelector('[name="billingPlan"]:checked');
+ if(!plan || button.disabled) return;
+ button.disabled=true;
+ status.textContent="Готовим счёт Telegram Stars…";
+ try {
+  const receipt=await billingRequest("stars_checkout",{planId:plan.value,language:window.sellerkitLanguage?.()||"ru"});
+  const url=new URL(receipt.url);
+  if(url.origin!=="https://t.me") throw Error("INVALID_STARS_LINK");
+  const link=document.createElement("a");
+  link.textContent="Открыть счёт Telegram Stars";
+  link.href=url.href;
+  link.addEventListener("click",event=>{event.preventDefault();openInvoice();});
+  status.replaceChildren(link);
+  function openInvoice(){
+   app.openInvoice(url.href,result=>{
+    if(result==="paid" || result==="pending"){
+     status.textContent="Проверяем оплату Telegram Stars…";
+     refreshAccess();
+     setTimeout(refreshAccess,2500);
+     setTimeout(()=>{refreshAccess();loadTelegramBalance(true);},6500);
+    }
+   });
+  }
+  openInvoice();
+ }catch{
+  status.textContent="Не удалось открыть счёт Telegram Stars. Попробуй ещё раз.";
+ }finally{
+  button.disabled=false;
+ }
 }
 
-async function openSbpCheckout(){
+async function openSbpCheckout(method="sbp"){
+ const crypto=method==="crypto";
  const plan=document.querySelector('[name="billingPlan"]:checked');
- if(!plan || sbpOpening) return;
+ if(!plan || sbpOpening || (crypto && plan.value==="mini_v1")) return;
  const app=window.Telegram?.WebApp;
  if(!app?.initData){
   const url=new URL("https://danil12-32.github.io/sellerkit-app/pay.html");
@@ -4861,32 +4907,32 @@ async function openSbpCheckout(){
   window.location.assign(url.href);
   return;
  }
- const button=document.getElementById("sbpCheckoutButton");
+ const button=document.getElementById(crypto?"cryptoCheckoutButton":"sbpCheckoutButton");
  const status=document.getElementById("sbpStatus");
  const plans=plan.closest("fieldset");
  const planId=plan.value;
  sbpOpening=true;
  plans.disabled=button.disabled=true;
  status.hidden=false;
- status.textContent="Открываем оплату по СБП…";
+ status.textContent=crypto?"Готовим счёт Platega…":"Открываем оплату по СБП…";
  try {
-  const checkout=await prepareSbpCheckout();
+  const checkout=await prepareSbpCheckout(method);
   if(!checkout) throw Error("HANDOFF_UNAVAILABLE");
   checkout.planId=planId;
   const {sessionId,browserKey}=checkout;
-  const payment=await requestSbp("web_payment_create",{sessionId,browserKey,planId},24000);
+  const payment=await requestSbp("web_payment_create",{sessionId,browserKey,planId,method},24000);
   if(payment.status==="paid"){
-   sbpCheckout=null;
+   delete paymentCheckouts[method];
    status.textContent="Этот платёж уже подтверждён.";
    refreshAccess();
    return;
   }
   if(payment.status==="creating"){
-   status.textContent="Счёт ещё создаётся. Через несколько секунд нажми «Оплатить по СБП» ещё раз.";
+   status.textContent="Счёт ещё создаётся. Нажми кнопку оплаты ещё раз через несколько секунд.";
    return;
   }
   if(payment.status!=="payment"){
-   sbpCheckout=null;
+   delete paymentCheckouts[method];
    throw Error("PAYMENT_NOT_READY");
   }
   const url=new URL(payment.url);
@@ -4896,16 +4942,17 @@ async function openSbpCheckout(){
   link.href=url.href;
   link.target="_blank";
   link.rel="noopener noreferrer";
-  link.textContent="Открыть счёт по СБП";
+  link.textContent=crypto?"Открыть Platega":"Открыть счёт по СБП";
   status.replaceChildren(link);
   if(typeof app.openLink==="function"){
-   link.addEventListener("click",event=>{event.preventDefault();app.openLink(url.href);});
+   link.addEventListener("click",event=>{try {app.openLink(url.href);event.preventDefault();}catch{}});
    try { app.openLink(url.href); } catch {}
   }else{
    window.location.assign(url.href);
   }
  }catch{
-  status.textContent="Не удалось открыть оплату. Нажми «Оплатить по СБП» ещё раз.";
+  delete paymentCheckouts[method];
+  status.textContent=crypto?"Platega не открылась. Попробуй ещё раз.":"Не удалось открыть оплату. Нажми «Оплатить по СБП» ещё раз.";
  }finally{
   sbpOpening=false;
   plans.disabled=button.disabled=false;
@@ -4937,6 +4984,86 @@ async function approveOrder(button){
  }catch(error){status.textContent=error.message;}
  finally{button.disabled=false;}
 }
-</script><script src="./assistant.js?v=6"></script>
+</script><script>(() => {
+ const codes=["ru","en","de","zh","th"];
+ const rows=[["Настройки","Settings","Einstellungen","设置","การตั้งค่า"],["Язык приложения","App language","App-Sprache","应用语言","ภาษาของแอป"],["← В профиль","← Back to profile","← Zurück zum Profil","← 返回个人中心","← กลับไปยังโปรไฟล์"],["Профиль","Profile","Profil","个人中心","โปรไฟล์"],["Рабочий кабинет","Dashboard","Übersicht","工作台","แดชบอร์ด"],["Личный кабинет","Profile","Mein Profil","个人中心","โปรไฟล์ของฉัน"],["Функции","Tools","Werkzeuge","工具","เครื่องมือ"],["Расчёт","Calculator","Kalkulation","计算器","เครื่องคำนวณ"],["Спроси ИИ-дизайнера","Ask the AI designer","Frag den KI-Designer","咨询 AI 设计师","ถามนักออกแบบ AI"],["ИИ-ассистент","AI assistant","KI-Assistent","AI 助手","ผู้ช่วย AI"],["Инфографика, разбор карточек, офферы и SEO. Опиши задачу своими словами.","Infographics, listing reviews, offers and SEO. Describe your task in your own words.","Infografiken, Listing-Analysen, Angebote und SEO. Beschreib deine Aufgabe in eigenen Worten.","信息图、商品页分析、卖点和 SEO。请用自己的话描述任务。","อินโฟกราฟิก วิเคราะห์หน้าสินค้า ข้อเสนอ และ SEO อธิบายงานด้วยคำพูดของคุณเอง"],["＋ Новый вопрос","＋ New question","＋ Neue Frage","＋ 新问题","＋ คำถามใหม่"],["Экономика товара","Product profitability","Produktrentabilität","商品收益","ความคุ้มค่าของสินค้า"],["Твой первый расчёт","Your first calculation","Deine erste Kalkulation","首次计算","การคำนวณครั้งแรก"],["Прибыль","Profit","Gewinn","利润","กำไร"],["Вложено в закуп","Purchase investment","Wareneinsatz","采购投入","เงินลงทุนซื้อสินค้า"],["Единица","Per unit","Pro Stück","单件","ต่อชิ้น"],["Партия","Batch","Charge","整批","ทั้งล็อต"],["Сохрани расчёт, чтобы увидеть результат.","Save a calculation to see the result.","Speichere eine Kalkulation, um das Ergebnis zu sehen.","保存计算以查看结果。","บันทึกการคำนวณเพื่อดูผล"],["Открыть расчёт →","Open calculator →","Kalkulation öffnen →","打开计算器 →","เปิดเครื่องคำนวณ →"],["Быстрый доступ","Quick access","Schnellzugriff","快速访问","ทางลัด"],["Настроить","Customize","Anpassen","自定义","ปรับแต่ง"],["Заказать дизайн ↗","Order design ↗","Design beauftragen ↗","委托设计 ↗","สั่งงานออกแบบ ↗"],["Документы и реквизиты","Documents and business details","Dokumente und Geschäftsdaten","文件及商家信息","เอกสารและข้อมูลธุรกิจ"],["Вопросы по дизайну, карточкам и текстам","Questions about design, listings and copy","Fragen zu Design, Produktseiten und Texten","有关设计、商品页和文案的问题","คำถามเกี่ยวกับดีไซน์ หน้าสินค้า และข้อความ"],["Деньги","Finance","Finanzen","财务","การเงิน"],["Бесплатно","Free","Kostenlos","免费","ฟรี"],["Юнит-экономика","Unit economics","Stückkalkulation","单位经济效益","กำไรต่อหน่วย"],["📊 Юнит-экономика","📊 Unit economics","📊 Stückkalkulation","📊 单位经济效益","📊 กำไรต่อหน่วย"],["Прибыль за штуку, вложения и результат партии.","Profit per unit, investment and batch results.","Gewinn pro Stück, Investition und Ergebnis der Charge.","单件利润、投入和整批收益。","กำไรต่อชิ้น เงินลงทุน และผลทั้งล็อต"],["Скидки, ROI и ДРР","Discounts, ROI and ad spend ratio","Rabatte, ROI und Werbekostenquote","折扣、投资回报率和广告支出占比","ส่วนลด ROI และสัดส่วนค่าโฆษณา"],["Проверь скидку, окупаемость и долю рекламы.","Check discounts, returns and ad spend share.","Prüfe Rabatt, Rentabilität und Werbekostenanteil.","查看折扣、回报和广告支出占比。","ตรวจสอบส่วนลด ผลตอบแทน และสัดส่วนค่าโฆษณา"],["Товар","Product","Produkt","商品","สินค้า"],["1 генерация","1 generation","1 Generierung","1 次生成","สร้างได้ 1 ครั้ง"],["Разбор карточки","Listing review","Produktseiten-Analyse","商品页分析","วิเคราะห์หน้าสินค้า"],["Разбери фото, заголовок и порядок слайдов.","Review the photos, title and slide order.","Analysiere Fotos, Titel und Reihenfolge der Bilder.","分析图片、标题与展示顺序。","วิเคราะห์รูปภาพ ชื่อ และลำดับสไลด์"],["Сравнение конкурентов","Competitor comparison","Wettbewerbsvergleich","竞品对比","เปรียบเทียบคู่แข่ง"],["Сопоставь цены, свойства и подачу товаров.","Compare prices, features and presentation.","Vergleiche Preise, Eigenschaften und Präsentation.","对比价格、特点与展示方式。","เปรียบเทียบราคา คุณสมบัติ และการนำเสนอ"],["Анализ отзывов","Review analysis","Bewertungsanalyse","评价分析","วิเคราะห์รีวิว"],["Узнай, что покупатели хвалят и на что жалуются.","See what shoppers praise and complain about.","Sieh, was Käufer loben und bemängeln.","了解买家赞扬什么、抱怨什么。","ดูสิ่งที่ลูกค้าชื่นชมและสิ่งที่ร้องเรียน"],["Идеи для закупки","Sourcing ideas","Beschaffungsideen","采购建议","ไอเดียจัดซื้อ"],["Подбери гипотезы под бюджет и нишу.","Find ideas that fit your budget and niche.","Finde Ideen für dein Budget und deine Nische.","寻找适合预算和细分市场的方案。","หาไอเดียที่เหมาะกับงบและตลาดเฉพาะกลุ่ม"],["Тексты","Copy","Texte","文案","ข้อความ"],["Поисковые запросы WB","WB search queries","WB-Suchanfragen","WB 搜索词","คำค้นหา WB"],["Подбери ключи по частоте из базы WB.","Find keywords by frequency in the WB database.","Finde häufige Keywords in der WB-Datenbank.","按搜索频次从 WB 数据库选词。","ค้นหาคีย์เวิร์ดตามความถี่ในฐานข้อมูล WB"],["SEO-описание","SEO description","SEO-Beschreibung","SEO 描述","คำอธิบาย SEO"],["Собери описание из свойств товара и ключей.","Build a description from product features and keywords.","Erstelle eine Beschreibung aus Produkteigenschaften und Keywords.","结合商品特点和关键词撰写描述。","สร้างคำอธิบายจากคุณสมบัติและคีย์เวิร์ด"],["УТП для карточки","Listing selling points","Alleinstellungsmerkmale","商品页卖点","จุดขายสำหรับหน้าสินค้า"],["Преврати свойства в аргументы для покупки.","Turn features into reasons to buy.","Mach aus Eigenschaften gute Kaufargumente.","把特点转化为购买理由。","เปลี่ยนคุณสมบัติให้เป็นเหตุผลที่ลูกค้าควรซื้อ"],["Офферы","Offers","Angebote","营销提案","ข้อเสนอ"],["Пять предложений под аудиторию, цену и тон.","Five offers tailored to audience, price and tone.","Fünf Angebote passend zu Zielgruppe, Preis und Ton.","生成五份匹配受众、价格与语气的提案。","ห้าข้อเสนอที่เหมาะกับกลุ่มเป้าหมาย ราคา และน้ำเสียง"],["Объявление","Ad listing","Anzeige","广告文案","ประกาศขาย"],["Заголовок и текст под выбранную площадку.","A title and copy for your chosen platform.","Titel und Text für die gewählte Plattform.","按所选平台生成标题和正文。","ชื่อและข้อความสำหรับแพลตฟอร์มที่เลือก"],["Контент","Content","Inhalte","内容","คอนเทนต์"],["Контент-план","Content plan","Redaktionsplan","内容计划","แผนคอนเทนต์"],["Темы и форматы на неделю или месяц.","Topics and formats for a week or a month.","Themen und Formate für eine Woche oder einen Monat.","一周或一个月的主题和形式。","หัวข้อและรูปแบบสำหรับหนึ่งสัปดาห์หรือหนึ่งเดือน"],["Сценарий Reels","Reels script","Reels-Drehbuch","Reels 脚本","สคริปต์ Reels"],["Крючки, кадры и реплики на 15–60 секунд.","Hooks, shots and lines for 15–60 seconds.","Einstiege, Einstellungen und Text für 15–60 Sekunden.","设计 15–60 秒的开场、镜头和台词。","ประโยคเปิด ภาพ และบทพูดสำหรับ 15–60 วินาที"],["Клиенты","Customers","Kunden","客户","ลูกค้า"],["Ответы клиентам","Customer replies","Kundenantworten","客户回复","ตอบลูกค้า"],["Три варианта для вопросов, жалоб и торга.","Three options for questions, complaints and negotiation.","Drei Varianten für Fragen, Beschwerden und Verhandlungen.","针对咨询、投诉和议价生成三种回复。","สามตัวเลือกสำหรับคำถาม ข้อร้องเรียน และการต่อราคา"],["Ответ на отзыв","Reply to a review","Auf Bewertung antworten","回复评价","ตอบรีวิว"],["Подготовь публичный ответ покупателю.","Prepare a public reply to a customer.","Verfasse eine öffentliche Antwort an einen Käufer.","为买家起草公开回复。","ร่างคำตอบสาธารณะให้ลูกค้า"],["Разбор переписки","Conversation review","Gesprächsanalyse","对话分析","วิเคราะห์บทสนทนา"],["Разбери диалог и выбери следующую реплику.","Review a conversation and choose your next reply.","Analysiere das Gespräch und finde deine nächste Antwort.","分析对话并选择下一条回复。","วิเคราะห์การสนทนาและเลือกข้อความตอบกลับ"],["Тренажёр возражений","Objection practice","Einwandtraining","异议处理练习","ฝึกรับมือข้อโต้แย้ง"],["Потренируй разговор с покупателем или оптовиком.","Practice a conversation with a buyer or wholesaler.","Übe ein Gespräch mit einem Käufer oder Großhändler.","练习与买家或批发商沟通。","ฝึกสนทนากับผู้ซื้อหรือลูกค้าขายส่ง"],["Дизайн карточек и тексты для товаров","Listing design and product copy","Produktseiten-Design und Produkttexte","商品页设计与商品文案","ออกแบบหน้าสินค้าและเขียนข้อความ"],["Давай разберём твою задачу","Let's work through your task","Schauen wir uns deine Aufgabe an","我们来看看你的任务","มาช่วยกันดูโจทย์ของคุณ"],["Расскажи о товаре, и разложим по шагам, что показать и что написать.","Tell me about the product and we'll plan what to show and write.","Erzähl mir vom Produkt, dann planen wir Bilder und Texte Schritt für Schritt.","介绍商品，我们会逐步规划展示和文案。","เล่าเกี่ยวกับสินค้า แล้วเราจะวางแผนสิ่งที่จะโชว์และเขียนทีละขั้น"],["Осталось запросов на сегодня","Requests left today","Heute verbleibende Anfragen","今日剩余请求","จำนวนคำขอที่เหลือวันนี้"],["Осталось дней подписки","Subscription days left","Verbleibende Abo-Tage","剩余订阅天数","จำนวนวันสมาชิกที่เหลือ"],["Диалоги","Chats","Chats","对话","บทสนทนา"],["Здесь будут диалоги на этом устройстве.","Chats from this device will appear here.","Chats von diesem Gerät erscheinen hier.","此处将显示本设备上的对话。","บทสนทนาบนอุปกรณ์นี้จะแสดงที่นี่"],["← Диалоги","← Chats","← Chats","← 对话","← บทสนทนา"],["Новый диалог","New chat","Neuer Chat","新对话","เริ่มบทสนทนาใหม่"],["Что вынести на обложку?","What should I put on the cover?","Was gehört aufs Titelbild?","主图应该展示什么？","ควรใส่อะไรในภาพปก"],["Как улучшить карточку?","How can I improve my listing?","Wie verbessere ich meine Produktseite?","如何改进商品页？","จะปรับปรุงหน้าสินค้าอย่างไร"],["Как написать оффер?","How do I write an offer?","Wie formuliere ich ein Angebot?","如何撰写营销提案？","จะเขียนข้อเสนออย่างไร"],["Твой вопрос","Your question","Deine Frage","你的问题","คำถามของคุณ"],["Отправить","Send","Senden","发送","ส่ง"],["Быстрый расчёт","Quick calculator","Schnellrechner","快速计算","คำนวณด่วน"],["Цена после скидки","Price after discount","Preis nach Rabatt","折后价","ราคาหลังส่วนลด"],["ДРР","Ad spend ratio","Werbekostenquote","广告支出占比","สัดส่วนค่าโฆษณา"],["← Функции","← Tools","← Werkzeuge","← 工具","← เครื่องมือ"],["Добавить фото","Add photos","Fotos hinzufügen","添加图片","เพิ่มรูปภาพ"],["Убрать фото","Remove photos","Fotos entfernen","移除图片","ลบรูปภาพ"],["До 3 фото или скриншотов.","Up to 3 photos or screenshots.","Bis zu 3 Fotos oder Screenshots.","最多 3 张图片或截图。","สูงสุด 3 รูปหรือภาพหน้าจอ"],["Что ещё учесть? · необязательно","Anything else? · optional","Was ist noch wichtig? · optional","还有其他要求吗？· 选填","มีอะไรเพิ่มเติมไหม · ไม่บังคับ"],["Сгенерировать","Generate","Generieren","生成","สร้าง"],["История на этом устройстве","History on this device","Verlauf auf diesem Gerät","此设备上的记录","ประวัติบนอุปกรณ์นี้"],["Тарифы площадок","Marketplace fees","Marktplatzgebühren","平台费率","ค่าธรรมเนียมแพลตฟอร์ม"],["Комиссия, выкуп и доставка","Fees, order completion and delivery","Gebühren, Abnahme und Versand","佣金、收货率和配送","ค่าธรรมเนียม อัตรารับสินค้า และค่าจัดส่ง"],["Площадка","Marketplace","Marktplatz","平台","แพลตฟอร์ม"],["Категория","Category","Kategorie","类别","หมวดหมู่"],["Закупка","Purchasing","Einkauf","采购","จัดซื้อ"],["Продажа","Sales","Verkauf","销售","ขาย"],["Дополнительные расходы","Additional costs","Weitere Kosten","额外费用","ค่าใช้จ่ายเพิ่มเติม"],["Результаты","Results","Ergebnisse","结果","ผลลัพธ์"],["Сбросить","Reset","Zurücksetzen","重置","รีเซ็ต"],["Маржинальность","Profit margin","Gewinnmarge","利润率","อัตรากำไร"],["Цена безубыточности","Break-even price","Kostendeckender Preis","盈亏平衡价","ราคาคุ้มทุน"],["Неделя","Week","Woche","一周","สัปดาห์"],["Месяц","Month","Monat","一个月","เดือน"],["Квартал","Quarter","Quartal","一季度","ไตรมาส"],["Поисковая фраза","Search phrase","Suchbegriff","搜索短语","คำค้นหา"],["Минимальная частотность","Minimum search volume","Minimales Suchvolumen","最低搜索频次","ปริมาณการค้นหาขั้นต่ำ"],["Найти ключи","Find keywords","Keywords suchen","查找关键词","ค้นหาคีย์เวิร์ด"],["Скачать CSV","Download CSV","CSV herunterladen","下载 CSV","ดาวน์โหลด CSV"],["Выбранные ключи","Selected keywords","Ausgewählte Keywords","已选关键词","คีย์เวิร์ดที่เลือก"],["Ключи пока не выбраны.","No keywords selected yet.","Noch keine Keywords ausgewählt.","尚未选择关键词。","ยังไม่ได้เลือกคีย์เวิร์ด"],["Копировать","Copy","Kopieren","复制","คัดลอก"],["Очистить","Clear","Leeren","清除","ล้าง"],["Название товара","Product name","Produktname","商品名称","ชื่อสินค้า"],["Бренд","Brand","Marke","品牌","แบรนด์"],["Целевая аудитория","Target audience","Zielgruppe","目标受众","กลุ่มเป้าหมาย"],["Создать черновик","Create draft","Entwurf erstellen","创建草稿","สร้างฉบับร่าง"],["Осталось генераций","Generations left","Verbleibende Generierungen","剩余生成次数","จำนวนครั้งที่สร้างได้"],["Проверяем баланс через Telegram…","Checking balance through Telegram…","Kontostand wird über Telegram geprüft…","正在通过 Telegram 查询余额…","กำลังตรวจสอบยอดผ่าน Telegram…"],["🔄 Обновить баланс","🔄 Refresh balance","🔄 Guthaben aktualisieren","🔄 刷新余额","🔄 อัปเดตยอดคงเหลือ"],["Оплатить подписку","Buy subscription","Abo kaufen","购买订阅","ซื้อการสมัครสมาชิก"],["Бонусы","Bonuses","Boni","奖励","โบนัส"],["Реферальная программа","Referral program","Empfehlungsprogramm","推荐计划","โปรแกรมแนะนำเพื่อน"],["История операций","Transaction history","Transaktionsverlauf","交易记录","ประวัติรายการ"],["Начисления и покупки","Credits and purchases","Gutschriften und Käufe","充值和购买","เครดิตและการซื้อ"],["История текстов →","Copy history →","Textverlauf →","文案记录 →","ประวัติข้อความ →"],["Сотрудничество","Work with us","Zusammenarbeit","合作","ร่วมงานกับเรา"],["Подписка SellerKit","SellerKit subscription","SellerKit-Abo","SellerKit 订阅","การสมัครสมาชิก SellerKit"],["Выбери тариф","Choose a plan","Tarif auswählen","选择套餐","เลือกแพ็กเกจ"],["Мини","Mini","Mini","迷你版","มินิ"],["Рабочий","Standard","Standard","标准版","มาตรฐาน"],["На сезон","Season","Saison","季度版","รายฤดูกาล"],["На полгода","Six months","Sechs Monate","半年版","หกเดือน"],["3 дня · 10 генераций","3 days · 10 generations","3 Tage · 10 Generierungen","3 天 · 10 次生成","3 วัน · สร้างได้ 10 ครั้ง"],["30 дней · 120 генераций","30 days · 120 generations","30 Tage · 120 Generierungen","30 天 · 120 次生成","30 วัน · สร้างได้ 120 ครั้ง"],["90 дней · 300 генераций","90 days · 300 generations","90 Tage · 300 Generierungen","90 天 · 300 次生成","90 วัน · สร้างได้ 300 ครั้ง"],["180 дней · 500 генераций","180 days · 500 generations","180 Tage · 500 Generierungen","180 天 · 500 次生成","180 วัน · สร้างได้ 500 ครั้ง"],["ИИ-ассистент входит в каждый платный тариф. Срок и количество генераций зависят от выбранного пакета.","Every paid plan includes the AI assistant. Duration and generation limits vary by plan.","Jeder kostenpflichtige Tarif enthält den KI-Assistenten. Laufzeit und Generierungslimit hängen vom Tarif ab.","所有付费套餐均包含 AI 助手。有效期和生成次数因套餐而异。","ทุกแพ็กเกจแบบชำระเงินมีผู้ช่วย AI ระยะเวลาและจำนวนครั้งขึ้นอยู่กับแพ็กเกจ"],["Разовая оплата. При продлении действующего платного доступа оставшиеся дни и генерации сохраняются.","One-time payment. Renew an active plan to keep unused days and generations.","Einmalzahlung. Bei Verlängerung eines laufenden Abos bleiben Resttage und Generierungen erhalten.","一次性付款。续订有效套餐将保留剩余天数和生成次数。","ชำระครั้งเดียว เมื่อต่ออายุแพ็กเกจที่ยังใช้งานอยู่ วันและจำนวนครั้งที่เหลือจะสะสมต่อ"],["Оплатить по СБП ↗","Pay via SBP ↗","Mit SBP bezahlen ↗","通过 SBP 支付 ↗","ชำระผ่าน SBP ↗"],["Оплатить криптой ↗","Pay with crypto ↗","Mit Krypto bezahlen ↗","使用加密货币支付 ↗","ชำระด้วยคริปโต ↗"],["Оплатить Telegram Stars","Pay with Telegram Stars","Mit Telegram Stars bezahlen","使用 Telegram Stars 支付","ชำระด้วย Telegram Stars"],["Оплатить через менеджера ↗","Pay through support ↗","Über den Support bezahlen ↗","联系支持付款 ↗","ชำระผ่านฝ่ายสนับสนุน ↗"],["Готовим счёт Platega…","Preparing your Platega invoice…","Platega-Zahlung wird vorbereitet…","正在创建 Platega 账单…","กำลังสร้างใบชำระเงิน Platega…"],["Открыть Platega","Open Platega","Platega öffnen","打开 Platega","เปิด Platega"],["Platega не открылась. Попробуй ещё раз.","Platega couldn't open. Please try again.","Platega konnte nicht geöffnet werden. Versuch es erneut.","无法打开 Platega，请重试。","เปิด Platega ไม่ได้ โปรดลองอีกครั้ง"],["Готовим счёт Telegram Stars…","Preparing your Telegram Stars invoice…","Telegram-Stars-Zahlung wird vorbereitet…","正在创建 Telegram Stars 账单…","กำลังสร้างใบชำระเงิน Telegram Stars…"],["Открыть счёт Telegram Stars","Open Telegram Stars invoice","Telegram-Stars-Rechnung öffnen","打开 Telegram Stars 账单","เปิดใบชำระเงิน Telegram Stars"],["Проверяем оплату Telegram Stars…","Checking your Telegram Stars payment…","Telegram-Stars-Zahlung wird geprüft…","正在核实 Telegram Stars 付款…","กำลังตรวจสอบการชำระเงิน Telegram Stars…"],["Не удалось открыть счёт Telegram Stars. Попробуй ещё раз.","Couldn't open the Telegram Stars invoice. Please try again.","Die Telegram-Stars-Rechnung konnte nicht geöffnet werden. Versuch es erneut.","无法打开 Telegram Stars 账单，请重试。","เปิดใบชำระเงิน Telegram Stars ไม่ได้ โปรดลองอีกครั้ง"],["Открой SellerKit из Telegram.","Open SellerKit from Telegram.","Öffne SellerKit in Telegram.","请从 Telegram 打开 SellerKit。","เปิด SellerKit จาก Telegram"],["Пригласить друга","Invite a friend","Freund einladen","邀请好友","เชิญเพื่อน"],["Поделиться ссылкой","Share link","Link teilen","分享链接","แชร์ลิงก์"],["Обновить","Refresh","Aktualisieren","刷新","อัปเดต"],["Назад","Back","Zurück","返回","ย้อนกลับ"],["Сохранить","Save","Speichern","保存","บันทึก"],["Закрыть","Close","Schließen","关闭","ปิด"],["Отмена","Cancel","Abbrechen","取消","ยกเลิก"],["Загрузка…","Loading…","Wird geladen…","正在加载…","กำลังโหลด…"],["Готово","Done","Fertig","完成","เสร็จแล้ว"],["Ошибка","Error","Fehler","错误","ข้อผิดพลาด"],["Название товара · необязательно","Product name · optional","Produktname · optional","商品名称 · 选填","ชื่อสินค้า · ไม่บังคับ"],["Одежда и обувь","Clothing and shoes","Kleidung und Schuhe","服装鞋履","เสื้อผ้าและรองเท้า"],["Красота и уход","Beauty and personal care","Schönheit und Pflege","美妆个护","ความงามและการดูแลตัวเอง"],["Электроника и гаджеты","Electronics and gadgets","Elektronik und Gadgets","电子产品","อุปกรณ์อิเล็กทรอนิกส์"],["Дом и кухня","Home and kitchen","Haushalt und Küche","家居厨具","บ้านและครัว"],["Детские товары","Children's products","Kinderartikel","儿童用品","สินค้าเด็ก"],["Спорт и туризм","Sports and outdoors","Sport und Outdoor","运动户外","กีฬาและกลางแจ้ง"],["Автотовары","Car accessories","Autozubehör","汽车用品","อุปกรณ์รถยนต์"],["Зоотовары","Pet supplies","Tierbedarf","宠物用品","อุปกรณ์สัตว์เลี้ยง"],["Канцелярия и хобби","Stationery and hobbies","Schreibwaren und Hobby","文具与爱好","เครื่องเขียนและงานอดิเรก"],["Размер посылки","Parcel size","Paketgröße","包裹尺寸","ขนาดพัสดุ"],["Как товар попадёт к покупателю","How will the product reach the buyer?","Wie kommt die Ware zum Käufer?","如何配送给买家？","สินค้าจะส่งถึงผู้ซื้ออย่างไร"],["Со склада площадки","From the marketplace warehouse","Aus dem Marktplatzlager","平台仓发货","จากคลังของแพลตฟอร์ม"],["Со своего склада (FBS)","From your warehouse (FBS)","Aus dem eigenen Lager (FBS)","商家仓发货 (FBS)","จากคลังของคุณ (FBS)"],["Доставляю сам (DBS)","Self-delivery (DBS)","Selbst liefern (DBS)","商家自配送 (DBS)","จัดส่งเอง (DBS)"],["Другая схема","Other fulfillment","Anderes Versandmodell","其他配送方式","วิธีจัดส่งอื่น"],["Самовывоз","Pickup","Abholung","自提","รับสินค้าด้วยตัวเอง"],["Отправляю доставкой","Ship the item","Versand","配送","ส่งพัสดุ"],["При личной встрече выбери «Самовывоз».","Choose pickup for an in-person handoff.","Wähle bei persönlicher Übergabe „Abholung“.","当面交易请选择“自提”。","เลือกการรับสินค้าด้วยตัวเองเมื่อนัดส่งของ"],["Цена закупки одной штуки, ₽","Purchase cost per unit, ₽","Einkaufspreis pro Stück, ₽","单件采购价，₽","ต้นทุนซื้อต่อชิ้น ₽"],["Купил, шт.","Units purchased","Gekaufte Stückzahl","采购数量","จำนวนที่ซื้อ"],["Доставка всей закупки, ₽","Inbound shipping for the batch, ₽","Versand für den gesamten Einkauf, ₽","整批采购运费，₽","ค่าจัดส่งสินค้าทั้งล็อตมายังคุณ ₽"],["Общая сумма за доставку всех штук до тебя. Если она уже в цене закупки, оставь пустым.","Total shipping to you for all units. Leave blank if included in the purchase price.","Gesamtversand zu dir. Leer lassen, wenn er im Einkaufspreis enthalten ist.","全部商品寄给你的运费。如果采购价已含运费，请留空。","ค่าจัดส่งสินค้าทั้งหมดมายังคุณ เว้นว่างหากรวมในราคาซื้อแล้ว"],["Цена продажи за штуку, ₽","Sale price per unit, ₽","Verkaufspreis pro Stück, ₽","单件售价，₽","ราคาขายต่อชิ้น ₽"],["Сколько штук планируешь продать","Planned units sold","Geplante Verkaufsmenge","计划销售数量","จำนวนที่วางแผนขาย"],["Оставь пустым, чтобы посчитать продажу всей партии.","Leave blank to calculate sales of the whole batch.","Leer lassen, um die gesamte Charge zu kalkulieren.","留空以按整批售出计算。","เว้นว่างเพื่อคำนวณยอดขายทั้งล็อต"],["Комиссия площадки, %","Marketplace commission, %","Marktplatzprovision, %","平台佣金，%","ค่าคอมมิชชันแพลตฟอร์ม %"],["Выкуп заказов, %","Order completion rate, %","Abnahmequote, %","订单收货率，%","อัตรารับสินค้า %"],["Доставка покупателю за один заказ, ₽","Delivery to buyer per order, ₽","Versand zum Käufer pro Bestellung, ₽","每单买家配送费，₽","ค่าจัดส่งถึงผู้ซื้อต่อคำสั่งซื้อ ₽"],["Если платит покупатель, укажи 0.","Enter 0 if the buyer pays.","Gib 0 ein, wenn der Käufer zahlt.","如由买家支付，请输入 0。","ใส่ 0 ถ้าผู้ซื้อจ่าย"],["Возврат одного невыкупленного заказа, ₽","Return cost per uncompleted order, ₽","Rücksendekosten je nicht abgenommener Bestellung, ₽","每笔未收货订单的退回费用，₽","ค่าส่งคืนต่อคำสั่งซื้อที่ลูกค้าไม่รับ ₽"],["Заполни только свои расходы. Пустое поле считается за 0.","Enter your own costs. Empty fields count as zero.","Trag nur deine Kosten ein. Leere Felder zählen als null.","只填写你的实际费用。空白按 0 计算。","กรอกเฉพาะค่าใช้จ่ายของคุณ ช่องว่างนับเป็น 0"],["Эквайринг, %","Payment processing, %","Zahlungsabwicklung, %","支付手续费，%","ค่าประมวลผลการชำระเงิน %"],["Обработка на продажу, ₽","Handling per sale, ₽","Bearbeitung pro Verkauf, ₽","每笔销售处理费，₽","ค่าดำเนินการต่อการขาย ₽"],["Упаковка на продажу, ₽","Packaging per sale, ₽","Verpackung pro Verkauf, ₽","每笔销售包装费，₽","ค่าบรรจุภัณฑ์ต่อการขาย ₽"],["Хранение в месяц, ₽","Monthly storage, ₽","Lagerkosten pro Monat, ₽","每月仓储费，₽","ค่าเก็บสินค้าต่อเดือน ₽"],["Месяцев хранения","Months in storage","Lagermonate","仓储月数","จำนวนเดือนที่เก็บสินค้า"],["Доставка от тебя до склада за штуку, ₽","Shipping to warehouse per unit, ₽","Versand ins Lager pro Stück, ₽","每件入仓运费，₽","ค่าจัดส่งเข้าคลังต่อชิ้น ₽"],["Прочие потери от возвратов на продажу, ₽","Other return losses per sale, ₽","Weitere Retourenverluste pro Verkauf, ₽","每笔销售的其他退货损失，₽","ความเสียหายอื่นจากการคืนสินค้าต่อการขาย ₽"],["Реклама, %","Advertising, %","Werbung, %","广告费率，%","ค่าโฆษณา %"],["Налог с выручки, %","Revenue tax, %","Umsatzbezogene Steuer, %","营收税率，%","ภาษีจากรายรับ %"],["Прочие расходы на единицу, ₽","Other costs per unit, ₽","Sonstige Kosten pro Stück, ₽","单件其他费用，₽","ค่าใช้จ่ายอื่นต่อชิ้น ₽"],["Сохранить расчёт товара","Save product calculation","Produktkalkulation speichern","保存商品计算","บันทึกการคำนวณสินค้า"],["Прибыль за штуку","Profit per unit","Gewinn pro Stück","单件利润","กำไรต่อชิ้น"],["ROI себестоимости","Return on unit cost","Rendite auf Stückkosten","成本回报率","ผลตอบแทนต่อต้นทุน"],["Расходы за штуку","Costs per unit","Kosten pro Stück","单件费用","ค่าใช้จ่ายต่อชิ้น"],["Вложено в закуп всей партии","Investment for the whole batch","Einkaufsinvestition für die gesamte Charge","整批采购投入","เงินลงทุนซื้อสินค้าทั้งล็อต"],["📦 Результаты по плану продаж","📦 Sales plan results","📦 Ergebnis des Verkaufsplans","📦 销售计划结果","📦 ผลตามแผนการขาย"],["Количество продаж","Units sold","Verkaufsmenge","销售数量","จำนวนที่ขาย"],["Выручка за план","Projected revenue","Geplanter Umsatz","预计营收","รายรับตามแผน"],["Расходы за план","Projected costs","Geplante Kosten","预计费用","ค่าใช้จ่ายตามแผน"],["Прибыль / убыток за план","Projected profit or loss","Geplanter Gewinn oder Verlust","预计盈亏","กำไรหรือขาดทุนตามแผน"],["← К расчёту","← Back to calculator","← Zurück zur Kalkulation","← 返回计算器","← กลับไปยังเครื่องคำนวณ"],["Отправка","Shipping","Versand","发货","การจัดส่ง"],["Возврат","Return","Rücksendung","退货","การส่งคืน"],["Хранение / мес.","Storage per month","Lagerung pro Monat","每月仓储","ค่าเก็บต่อเดือน"],["🔎 Поисковые запросы WB","🔎 WB search queries","🔎 WB-Suchanfragen","🔎 WB 搜索词","🔎 คำค้นหา WB"],["Поиск ключевых слов Wildberries без загрузки Excel.","Find Wildberries keywords without uploading Excel files.","Finde Wildberries-Keywords ohne Excel-Upload.","无需上传 Excel 即可查找 Wildberries 关键词。","ค้นหาคีย์เวิร์ด Wildberries โดยไม่ต้องอัปโหลด Excel"],["Загружаем базу запросов WB…","Loading the WB keyword database…","WB-Keyword-Datenbank wird geladen…","正在加载 WB 搜索词库…","กำลังโหลดฐานข้อมูลคำค้นหา WB…"],["Частотность показана за даты выгрузки Wildberries.","Search volumes cover the dates of the Wildberries export.","Das Suchvolumen bezieht sich auf den Zeitraum des Wildberries-Exports.","搜索频次以 Wildberries 导出的日期范围为准。","ปริมาณการค้นหาอิงตามช่วงวันที่ที่ส่งออกจาก Wildberries"],["Реальные характеристики товара","Actual product features","Tatsächliche Produkteigenschaften","商品的实际特点","คุณสมบัติจริงของสินค้า"],["Пока без нейросети. Проверь черновик перед публикацией.","This draft uses rules. Review it before publishing.","Dieser Entwurf nutzt Regeln. Prüfe ihn vor der Veröffentlichung.","草稿由规则生成，请在发布前检查。","ฉบับร่างสร้างจากกฎ โปรดตรวจสอบก่อนเผยแพร่"],["Превращаем характеристики товара в преимущества.","Turn product features into benefits.","Mach aus Produkteigenschaften echte Vorteile.","把商品特点转化为优势。","เปลี่ยนคุณสมบัติสินค้าให้เป็นข้อดี"],["Характеристики — каждая с новой строки","Features, one per line","Eigenschaften, eine pro Zeile","每行填写一个特点","ใส่คุณสมบัติหนึ่งข้อต่อบรรทัด"],["Создать УТП","Create selling points","Verkaufsargumente erstellen","生成卖点","สร้างจุดขาย"],["После окончания срока остаток сохраняется. Он снова доступен вместе с генерациями нового тарифа после оплаты.","Unused generations are saved after expiry. They become available again when you buy a new plan.","Verbleibende Generierungen bleiben nach Ablauf gespeichert. Beim Kauf eines neuen Tarifs werden sie wieder verfügbar.","套餐到期后将保留剩余生成次数。购买新套餐后可继续使用。","จำนวนครั้งที่เหลือจะเก็บไว้หลังหมดอายุ และใช้ได้อีกครั้งเมื่อซื้อแพ็กเกจใหม่"],["Этот платёж уже подтверждён.","This payment has already been confirmed.","Diese Zahlung wurde bereits bestätigt.","该付款已确认。","ยืนยันการชำระเงินนี้แล้ว"],["Счёт ещё создаётся. Нажми кнопку оплаты ещё раз через несколько секунд.","Your invoice is being created. Try the payment button again in a few seconds.","Die Rechnung wird noch erstellt. Drücke die Zahlungstaste in ein paar Sekunden erneut.","正在创建账单，请等几秒再点付款按钮。","กำลังสร้างใบชำระเงิน โปรดกดปุ่มชำระเงินอีกครั้งในอีกไม่กี่วินาที"],["Открываем оплату по СБП…","Opening SBP payment…","SBP-Zahlung wird geöffnet…","正在打开 SBP 付款…","กำลังเปิดการชำระผ่าน SBP…"],["Открыть счёт по СБП","Open SBP invoice","SBP-Rechnung öffnen","打开 SBP 账单","เปิดใบชำระผ่าน SBP"],["Не удалось открыть оплату. Нажми «Оплатить по СБП» ещё раз.","Couldn't open payment. Tap “Pay via SBP” again.","Die Zahlung konnte nicht geöffnet werden. Tippe erneut auf „Mit SBP bezahlen“.","无法打开付款，请再次点选“通过 SBP 支付”。","เปิดการชำระเงินไม่ได้ โปรดกด “ชำระผ่าน SBP” อีกครั้ง"]];
+ const dictionary=new Map(rows.map(([source,...translations])=>[source,translations]));
+ const selector=document.getElementById("sellerkitLanguageSelect");
+ const user=window.Telegram?.WebApp?.initDataUnsafe?.user;
+ const storageKey="sellerkit-ui-language:"+(user?.id||"browser");
+ let selected;
+ try { selected=localStorage.getItem(storageKey); }catch{}
+ let language=codes.includes(selected)?selected:"ru";
+ window.sellerkitLanguage=()=>language;
+
+ function phrase(text){
+  const words=text.trim().replace(/\s+/g," ");
+  const exact=dictionary.get(words);
+  if(exact) return exact[codes.indexOf(language)-1]||words;
+  const price=/^(Оплатить Telegram Stars)( · \d+ ⭐)$/.exec(words);
+  if(price) return phrase(price[1])+price[2];
+  return text;
+ }
+
+ const originals=new WeakMap();
+ const excluded="script,style,pre,code,[contenteditable],#assistantMessages,#assistantHistory,#telegramUser";
+ function renderText(node){
+  if(!node.parentElement || node.parentElement.closest(excluded))return;
+  const previous=originals.get(node);
+  const original=previous?.rendered===node.data?previous.original:node.data;
+  if(!/[А-Яа-яЁё]/.test(original))return;
+  const translated=phrase(original);
+  const target=language==="ru"||translated===original?original:original.replace(/\S[\s\S]*\S|\S/,translated);
+  if(target!==node.data){
+   const option=node.parentElement.closest("option");
+   if(option&&!option.hasAttribute("value"))option.value=option.textContent.trim();
+   originals.set(node,{original,rendered:target});
+   node.data=target;
+  }
+ }
+
+ const attributes=["aria-label","placeholder","title"];
+ const attributeOriginals=new WeakMap();
+ function renderNode(root){
+  if(root.nodeType===Node.TEXT_NODE){renderText(root);return;}
+  if(root.nodeType!==Node.ELEMENT_NODE||root.closest(excluded))return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode())renderText(walker.currentNode);
+  for(const node of [root,...root.querySelectorAll("[placeholder],[aria-label],[title]")]){
+   if(node.closest(excluded))continue;
+   const originals=attributeOriginals.get(node)||{};
+   for(const name of attributes){
+    if(!node.hasAttribute(name))continue;
+    const value=node.getAttribute(name);
+    const original=originals[name]?.rendered===value?originals[name].original:value;
+    const target=language==="ru"?original:phrase(original);
+    if(target!==value){
+     originals[name]={original,rendered:target};
+     attributeOriginals.set(node,originals);
+     node.setAttribute(name,target);
+    }
+   }
+  }
+ }
+
+ function applyLanguage(){
+  document.documentElement.lang=language==="zh"?"zh-Hans":language;
+  selector.value=language;
+  renderNode(document.body);
+ }
+ selector.addEventListener("change",()=>{
+  if(!codes.includes(selector.value))return;
+  language=selector.value;
+  try {localStorage.setItem(storageKey,language);}catch{}
+  applyLanguage();
+ });
+ applyLanguage();
+ new MutationObserver(records=>{
+  for(const record of records){
+   if(record.type==="characterData")renderText(record.target);
+   else for(const node of record.addedNodes)renderNode(node);
+  }
+ }).observe(document.body,{subtree:true,childList:true,characterData:true});
+})();</script><script src="./assistant.js?v=7"></script>
 </body>
 </html>
