@@ -181,7 +181,7 @@
     const result = await fetch(SELLERKIT_API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify({ action, initData: telegram.initData, ...fields }),
+      body: JSON.stringify({ action, initData: telegram.initData, language: window.sellerkitLanguage?.() || "ru", ...fields }),
       signal: AbortSignal.timeout(33000)
     });
     const data = await result.json().catch(() => ({}));
