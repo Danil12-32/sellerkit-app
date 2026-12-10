@@ -36,7 +36,7 @@
   <header>
     <a href="./">SellerKit Studio</a>
     <h1>Оплата подписки</h1>
-    <p class="muted">Выбери тариф, подтверди свой аккаунт и оплати по СБП. Доступ появится после подтверждения платежа.</p>
+    <p class="muted">Выбери тариф, подтверди свой аккаунт и выбери способ оплаты. Доступ появится после подтверждения платежа.</p>
   </header>
   <fieldset id="plans">
     <legend>Тарифы</legend>
@@ -52,6 +52,7 @@
     <a id="telegram" class="button" rel="noreferrer" hidden>Открыть Telegram</a>
     <button id="check" type="button" class="secondary" hidden>Проверить статус</button>
     <button id="pay" type="button" hidden>Перейти к оплате по СБП</button>
+    <button id="payCrypto" type="button" class="secondary" hidden>Оплатить криптой</button>
     <button id="restart" class="secondary" type="button" hidden>Начать заново</button>
   </section>
   <noscript>Для оплаты включи JavaScript в браузере.</noscript>
@@ -63,7 +64,7 @@
 </main>
 <script type="module">
   const api = "https://functions.yandexcloud.net/d4ec2glf456p8vr34fvu";
-  const elements = Object.fromEntries(["plans", "status", "start", "telegram", "check", "pay", "restart"]
+  const elements = Object.fromEntries(["plans", "status", "start", "telegram", "check", "pay", "payCrypto", "restart"]
     .map(id => [id, document.getElementById(id)]));
   const storageKey = "sellerkit-web-payment";
   const planInputs = Array.from(elements.plans.querySelectorAll('input[name="plan"]'));
@@ -82,6 +83,8 @@
   if (initialPlan) initialPlan.checked = true;
   let activeStatus = "initial";
   let busy = false;
+  let cryptoAvailable = false;
+  let invoiceMethod;
   const hex = size => Array.from(crypto.getRandomValues(new Uint8Array(size)),
     byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -90,7 +93,7 @@
     const messages = {
       initial: "Для оплаты понадобится аккаунт Telegram, которым ты пользуешься в SellerKit.",
       link: "Открой Telegram и нажми «Запустить». Затем вернись сюда и проверь статус.",
-      ready: "Можно перейти к оплате по СБП.",
+      ready: "Выбери способ оплаты.",
       creating: "Создаём платёж. Проверь статус через несколько секунд.",
       payment: "Счёт создан. После оплаты обнови статус.",
       paid: "Оплата подтверждена. Подписка уже доступна в SellerKit.",
@@ -103,15 +106,17 @@
     elements.telegram.hidden = state !== "link";
     elements.check.hidden = !["link", "creating", "payment", "offline"].includes(state);
     elements.pay.hidden = !["ready", "payment"].includes(state);
-    elements.pay.textContent = state === "payment" ? "Открыть счёт по СБП" : "Перейти к оплате по СБП";
+    elements.pay.textContent = state === "payment" ? "Открыть счёт" : "Перейти к оплате по СБП";
+    const selected = planInputs.find(input => input.checked);
+    elements.payCrypto.hidden = state !== "ready" || !cryptoAvailable || selected?.value === "mini_v1";
     elements.restart.hidden = !["link", "expired", "failed", "offline"].includes(state);
     elements.plans.disabled = !["initial", "link", "ready"].includes(state);
   }
 
-  async function request(create = false) {
+  async function request(create = false, method = "sbp") {
     if (!session || busy) return;
     busy = true;
-    elements.check.disabled = elements.pay.disabled = elements.restart.disabled = true;
+    elements.check.disabled = elements.pay.disabled = elements.payCrypto.disabled = elements.restart.disabled = true;
     try {
       const selected = document.querySelector('[name="plan"]:checked');
       if (create && activeStatus === "ready") {
@@ -121,13 +126,16 @@
       const response = await fetch(api, {
         method: "POST", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...session, planId: selected.value,
+        body: JSON.stringify({ ...session, planId: selected.value, method,
           action: create ? "web_payment_create" : "web_payment_status" }),
         signal: AbortSignal.timeout(24000)
       });
       if (!response.ok) throw new Error("Payment service unavailable");
       const data = await response.json();
+      cryptoAvailable = data.cryptoAvailable === true;
+      invoiceMethod = data.method;
       show(data.status);
+      if (data.error === "CRYPTO_UNAVAILABLE") elements.status.textContent = "Для этого тарифа доступна оплата по СБП.";
       if (create && data.status === "payment" && new URL(data.url).protocol === "https:") {
         location.assign(data.url);
       }
@@ -135,7 +143,7 @@
       show("offline");
     } finally {
       busy = false;
-      elements.check.disabled = elements.pay.disabled = elements.restart.disabled = false;
+      elements.check.disabled = elements.pay.disabled = elements.payCrypto.disabled = elements.restart.disabled = false;
     }
   }
 
@@ -161,7 +169,9 @@
     }
   });
   elements.check.addEventListener("click", () => request());
-  elements.pay.addEventListener("click", () => request(true));
+  elements.pay.addEventListener("click", () => request(true, invoiceMethod || "sbp"));
+  elements.payCrypto.addEventListener("click", () => request(true, "crypto"));
+  elements.plans.addEventListener("change", () => { if (!busy) show(activeStatus); });
   elements.restart.addEventListener("click", () => {
     sessionStorage.removeItem(storageKey);
     session = null;
