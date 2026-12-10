@@ -4860,7 +4860,7 @@ async function openStarsCheckout(){
  const status=document.getElementById("starsStatus");
  status.hidden=false;
  const app=window.Telegram?.WebApp;
- if(!app?.initData || typeof app.openInvoice!=="function"){
+ if(!app?.initData){
   status.textContent="Открой SellerKit из Telegram.";
   return;
  }
@@ -4876,8 +4876,20 @@ async function openStarsCheckout(){
   const link=document.createElement("a");
   link.textContent="Открыть счёт Telegram Stars";
   link.href=url.href;
-  link.addEventListener("click",event=>{event.preventDefault();openInvoice();});
   status.replaceChildren(link);
+  if(receipt.mode==="bot"){
+   if(url.pathname!=="/CardLab1_Bot" || !/^stars_[a-f0-9-]{36}$/i.test(url.searchParams.get("start")||"")) throw Error("INVALID_STARS_LINK");
+   link.target="_blank";
+   link.rel="noopener noreferrer";
+   if(typeof app.openTelegramLink==="function"){
+    link.addEventListener("click",event=>{
+     try {app.openTelegramLink(url.href);event.preventDefault();}catch{}
+    });
+    try {app.openTelegramLink(url.href);}catch{}
+   }
+   return;
+  }
+  link.addEventListener("click",event=>{event.preventDefault();openInvoice();});
   function openInvoice(){
    app.openInvoice(url.href,result=>{
     if(result==="paid" || result==="pending"){
