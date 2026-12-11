@@ -62,7 +62,26 @@
     <a href="https://t.me/CardLab100">Поддержка</a>
   </footer>
 </main>
+<script src="./sellerkit-locale.js?v=1"></script>
 <script type="module">
+  const requestedLanguage = new URLSearchParams(location.search).get("lang");
+  const browserLanguage = navigator.language?.split("-")[0];
+  const supportedLanguages = ["ru", "en", "de"];
+  let rememberedLanguage;
+  try { rememberedLanguage = localStorage.getItem("sellerkit-ui-language:browser"); } catch {}
+  const lang = [requestedLanguage, rememberedLanguage, browserLanguage].find(value => supportedLanguages.includes(value)) || "ru";
+  const translate = text => {
+    const entries = globalThis.sellerkitExtraPhrases?.get(text.trim());
+    return (lang === "en" ? entries?.[0] : lang === "de" ? entries?.[1] : null) || text;
+  };
+  document.documentElement.lang = lang;
+  document.title = translate(document.title);
+  const textNodes = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+  while (textNodes.nextNode()) {
+    const node = textNodes.currentNode;
+    if(node.data.trim()) node.data = translate(node.data);
+  }
+
   const api = "https://functions.yandexcloud.net/d4ec2glf456p8vr34fvu";
   const elements = Object.fromEntries(["plans", "status", "start", "telegram", "check", "pay", "payCrypto", "restart"]
     .map(id => [id, document.getElementById(id)]));
@@ -101,12 +120,12 @@
       failed: "Не удалось создать счёт. Попробуй начать заново или напиши в поддержку.",
       offline: "Сервис оплаты временно недоступен. Попробуй проверить статус ещё раз."
     };
-    elements.status.textContent = messages[state] || messages.offline;
+    elements.status.textContent = translate(messages[state] || messages.offline);
     elements.start.hidden = state !== "initial";
     elements.telegram.hidden = state !== "link";
     elements.check.hidden = !["link", "creating", "payment", "offline"].includes(state);
     elements.pay.hidden = !["ready", "payment"].includes(state);
-    elements.pay.textContent = state === "payment" ? "Открыть счёт" : "Перейти к оплате по СБП";
+    elements.pay.textContent = translate(state === "payment" ? "Открыть счёт" : "Перейти к оплате по СБП");
     const selected = planInputs.find(input => input.checked);
     elements.payCrypto.hidden = state !== "ready" || !cryptoAvailable || selected?.value === "mini_v1";
     elements.restart.hidden = !["link", "expired", "failed", "offline"].includes(state);
@@ -135,7 +154,7 @@
       cryptoAvailable = data.cryptoAvailable === true;
       invoiceMethod = data.method;
       show(data.status);
-      if (data.error === "CRYPTO_UNAVAILABLE") elements.status.textContent = "Для этого тарифа доступна оплата по СБП.";
+      if (data.error === "CRYPTO_UNAVAILABLE") elements.status.textContent = translate("Для этого тарифа доступна оплата по СБП.");
       if (create && data.status === "payment" && new URL(data.url).protocol === "https:") {
         location.assign(data.url);
       }
@@ -181,7 +200,7 @@
     if (activeStatus === "link" || activeStatus === "payment") request();
   });
   if (session) {
-    if (handoff) elements.status.textContent = "Загружаем оплату…";
+    if (handoff) elements.status.textContent = translate("Загружаем оплату…");
     await setLink();
     await request();
     elements.start.disabled = false;
@@ -196,7 +215,7 @@
       if (!response.ok || !(await response.json()).available) throw new Error("Unavailable");
       elements.start.disabled = false;
     } catch {
-      elements.status.textContent = "Оплата пока недоступна.";
+      elements.status.textContent = translate("Оплата пока недоступна.");
     }
   }
 </script>
