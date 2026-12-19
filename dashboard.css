@@ -77,3 +77,5 @@ button:focus-visible,.designSign:focus-visible{outline:2px solid var(--green);ou
 #home #featureIcon svg{width:57%;height:57%}
 #home .launch.assistant strong{hyphens:auto}
 #home .dashHeading button{flex-shrink:0;max-width:45%}
+@container (min-width:336px) and (max-width:403px){.launchers{gap:7px}#home .launch{padding:12px 8px}.launch strong{font-size:13px}}
+@container (max-width:415px){#home #featureSlide{min-height:174px;padding-right:78px}#home #featureIcon{right:12px}}
