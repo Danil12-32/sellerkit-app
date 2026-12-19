@@ -83,3 +83,7 @@ body:has(#skTour[open]){overflow:hidden}
 #assistantContinue:not([hidden]){display:block;width:100%;margin:9px 0;font-size:14px}
 @media(max-width:520px){#skTour{border-radius:0}}
 @media(prefers-reduced-motion:no-preference){.tourBody{animation:tourSlide .22s ease-out}@keyframes tourSlide{from{opacity:.55;transform:translateX(10px)}}}
+nav button[data-page=calc].active svg{color:inherit}
+#calc .moneyMenu button span{max-width:100%}
+#calc .moneyMenu button svg{flex-shrink:0}
+#calc .profitLine:has(#profit:not(.good):not(.bad))+#calcWarning{color:var(--muted)}
