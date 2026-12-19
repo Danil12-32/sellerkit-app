@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#13876b" viewBox="0 0 100 100" fill="none">
+   <defs>
+    <linearGradient id="skTop" x1="20" y1="50" x2="65" y2="17" gradientUnits="userSpaceOnUse"><stop stop-color="#36c699"/><stop offset="1" stop-color="#a7ffcf"/></linearGradient>
+    <linearGradient id="skBottom" x1="72" y1="47" x2="30" y2="83" gradientUnits="userSpaceOnUse"><stop stop-color="#25b68e"/><stop offset="1" stop-color="#7ffbc4"/></linearGradient>
+   </defs>
+   <g transform="rotate(-8 49 51)">
+    <path class="skLower" fill="url(#skBottom)" d="M37 43h19c15 0 24 8 24 21S70 86 55 86H16l9-16h30q8 0 8-6t-8-6H37z"/>
+    <path class="skUpper" fill="url(#skTop)" d="M65 16H40C25 16 16 25 16 38s10 20 24 20h18L48 43h-8q-7 0-7-5.5t7-5.5h16z"/>
+    <path class="skFold" fill="#08795f" d="M48 43h8q6 0 11 2L58 58z"/>
+   </g>
+   <path class="skSpark" fill="currentColor" d="M80 5Q81.5 18.5 95 20Q81.5 21.5 80 35Q78.5 21.5 65 20Q78.5 18.5 80 5Z"/>
+  </svg>

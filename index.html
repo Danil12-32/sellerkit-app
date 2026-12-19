@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b110e">
 <title>SellerKit Studio</title>
+<link rel="preload" href="./assistant.css?v=3" as="style">
+<link rel="preload" href="./dashboard.css?v=2" as="style">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -360,8 +362,74 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 :is([data-theme="dark"],[data-theme="light"]) .costLabel{background:var(--panel);color:var(--text)}
 [data-theme="light"].winter:not([data-snow="off"]) body::after{filter:invert(1);opacity:.19}
 </style>
-<link rel="stylesheet" href="./dashboard.css?v=2"></head>
+<link rel="stylesheet" href="./dashboard.css?v=2"><style>
+#skWelcome[hidden]{display:none}
+#skWelcome{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;--halo:#12403388;background:radial-gradient(ellipse 280px 235px at 50% 45%,var(--halo),transparent),#091210;color:#f0fff8;transition:opacity .22s ease;animation:skEscape 0s 5s forwards}
+#skWelcome[data-mode="dark"]{background:radial-gradient(ellipse 230px 200px at 50% 45%,#10201e,transparent),#0c0c0e}
+#skWelcome[data-mode="light"]{background:radial-gradient(ellipse 240px 215px at 50% 45%,#cef5e7,transparent),#f6f9fa;color:#132b24}
+#skWelcome>div{display:grid;justify-items:center;gap:12px;margin:-5vh 16px 0;text-align:center;font:550 17px/1.4 system-ui,sans-serif;letter-spacing:-.025em}
+#skWelcome svg{width:94px;height:94px;color:#edfff8;filter:drop-shadow(0 6px 16px #2bffb523)}
+#skWelcome[data-mode="light"] svg{color:#05765d;filter:brightness(.81) saturate(1.45)}
+#skWelcome .skUpper{animation:skFromTop .48s cubic-bezier(.16,.84,.29,1.22) both}
+#skWelcome .skLower{animation:skFromBottom .48s cubic-bezier(.16,.84,.29,1.22) both}
+#skWelcome .skFold{animation:skAppear .15s .32s both}
+#skWelcome .skSpark{transform-origin:80px 20px;animation:skTwinkle .43s .31s cubic-bezier(.14,.8,.36,1.45) both}
+#skWelcome span{animation:skAppear .34s .22s both}
+#skWelcome.leaving{opacity:0;pointer-events:none}
+@keyframes skEscape{to{visibility:hidden}}
+@keyframes skFromTop{from{opacity:0;transform:translate(18px,-14px)}}
+@keyframes skFromBottom{from{opacity:0;transform:translate(-18px,14px)}}
+@keyframes skTwinkle{from{opacity:0;transform:scale(.1) rotate(-52deg)}}
+@keyframes skAppear{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){#skWelcome{transition:none}#skWelcome *{animation:none!important}}
+</style>
+</head>
 <body>
+<div id="skWelcome" data-keep-language role="status" hidden>
+ <div>
+  <svg aria-hidden="true" viewBox="0 0 100 100" fill="none">
+   <defs>
+    <linearGradient id="skTop" x1="20" y1="50" x2="65" y2="17" gradientUnits="userSpaceOnUse"><stop stop-color="#36c699"/><stop offset="1" stop-color="#a7ffcf"/></linearGradient>
+    <linearGradient id="skBottom" x1="72" y1="47" x2="30" y2="83" gradientUnits="userSpaceOnUse"><stop stop-color="#25b68e"/><stop offset="1" stop-color="#7ffbc4"/></linearGradient>
+   </defs>
+   <g transform="rotate(-8 49 51)">
+    <path class="skLower" fill="url(#skBottom)" d="M37 43h19c15 0 24 8 24 21S70 86 55 86H16l9-16h30q8 0 8-6t-8-6H37z"/>
+    <path class="skUpper" fill="url(#skTop)" d="M65 16H40C25 16 16 25 16 38s10 20 24 20h18L48 43h-8q-7 0-7-5.5t7-5.5h16z"/>
+    <path class="skFold" fill="#08795f" d="M48 43h8q6 0 11 2L58 58z"/>
+   </g>
+   <path class="skSpark" fill="currentColor" d="M80 5Q81.5 18.5 95 20Q81.5 21.5 80 35Q78.5 21.5 65 20Q78.5 18.5 80 5Z"/>
+  </svg>
+  <span>Добро пожаловать в SellerKit</span>
+ </div>
+</div>
+<script>
+(()=>{
+ const splash=document.getElementById("skWelcome");
+ const tg=window.Telegram?.WebApp;
+ const id=tg?.initDataUnsafe?.user?.id||"browser";
+ const greetings=new Map([["en","Welcome to SellerKit"],["de","Willkommen bei SellerKit"],["zh","欢迎使用 SellerKit"],["th","ยินดีต้อนรับสู่ SellerKit"]]);
+ try{
+   const lang=localStorage.getItem("sellerkit-ui-language:"+id);
+   if(greetings.has(lang)) splash.querySelector("span").textContent=greetings.get(lang);
+   const mode=JSON.parse(localStorage.getItem("sellerkit-appearance:"+id))?.theme;
+   if(mode==="dark"||mode==="light")splash.dataset.mode=mode;
+ }catch{}
+ const start=performance.now();
+ const quiet=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ splash.hidden=false;
+ let leaving=false;
+ function close(){
+   if(leaving)return;
+   leaving=true;
+   splash.classList.add("leaving");
+   setTimeout(()=>splash.remove(),quiet?0:230);
+ }
+ splash.addEventListener("click",close);
+ document.addEventListener("DOMContentLoaded",()=>setTimeout(close,Math.max(0,(quiet?0:950)-(performance.now()-start))),{once:true});
+ setTimeout(close,4500);
+ try{tg?.ready()}catch{}
+})();
+</script>
 <main>
 
 
@@ -4466,7 +4534,6 @@ try{
  const tg=window.Telegram?.WebApp;
 
  if(tg){
-  tg.ready();
   tg.expand();
 
   const user=tg.initDataUnsafe?.user;
