@@ -113,6 +113,7 @@
     title.toggleAttribute("data-keep-language", Boolean(current.title));
     title.textContent = current.title || "Новый диалог";
     element("assistantMessages").replaceChildren();
+    element("assistantContinue").hidden=current.messages.at(-1)?.role!=="assistant"||Boolean(request);
     if (!current.messages.length) appendMessage("assistant", "Я ИИ-дизайнер SellerKit. Расскажи, что продаёшь и что хочешь улучшить в карточке или тексте.\n\nРазработка @danyaaarrrrr52", { translate: true });
     for (const message of current.messages) appendMessage(message.role, message.content);
     if (request?.dialog === current) appendMessage("user", request.text);
@@ -162,6 +163,7 @@
     accessNode.hidden = !accessText;
     renderLimits(now);
     element("assistantSend").disabled = !available || Boolean(request);
+    element("assistantContinue").disabled=!available||Boolean(request)||usage?.remaining===0||Boolean(question.value.trim());
     question.readOnly = request?.dialog === current && Boolean(request);
   }
 
@@ -265,7 +267,7 @@
 
     try {
       const messages = dialog.messages.slice(-8).map(({ role, content }) => ({
-        role, content: (role === "assistant" ? readableAnswer(content) || content : content).slice(0, 1800)
+        role, content: role === "assistant" ? (readableAnswer(content) || content).slice(-1800) : content.slice(0,1800)
       }));
       const data = await api("assistant_chat", { question: text, history: messages });
       updateUsage(data.usage);
@@ -306,6 +308,13 @@
     }
   };
 
+  question.addEventListener("input",()=>{element("assistantContinue").disabled=!available||Boolean(request)||usage?.remaining===0||Boolean(question.value.trim())});
+  element("assistantContinue").onclick=()=>{
+    if(!current||request||!available||question.value.trim())return;
+    const prompts={ru:"Продолжи предыдущий ответ с места остановки. Не повторяй начало, кратко заверши вывод и рекомендации.",en:"Continue your last answer from where it stopped. Finish briefly without repetition.",de:"Setze deine letzte Antwort ab dem Abbruch kurz und ohne Wiederholung fort.",zh:"从上一条回答中断处继续，简洁完成建议，不要重复。",th:"ตอบต่อจากจุดที่หยุด สรุปคำแนะนำสั้น ๆ ไม่ต้องซ้ำ"};
+    question.value=prompts[window.sellerkitLanguage()]||prompts.ru;
+    element("assistantForm").requestSubmit();
+  };
   question.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(pointer: fine)").matches) {
       event.preventDefault();
