@@ -312,7 +312,14 @@
   for (const button of element("assistantSuggestions").querySelectorAll("button")) {
     button.onclick = () => {
       if (question.readOnly) return;
-      question.value = button.textContent;
+      const briefs = {
+        ru:"Составь ТЗ на 5 слайдов карточки. Для каждого дай короткий заголовок, композицию и что показать на фото. Не выдумывай характеристики. Товар и факты: ",
+        en:"Plan 5 listing slides. Give a short headline, layout and photo direction for each. Use only these product facts: ",
+        de:"Plane 5 Produktfolien mit kurzer Überschrift, Layout und Fotoidee pro Folie. Nutze nur diese Produktdaten: ",
+        zh:"规划五张商品图，每张提供短标题、构图和拍摄建议。只使用以下商品信息：",
+        th:"วางแผนภาพสินค้า 5 สไลด์ พร้อมหัวข้อสั้น การจัดวาง และแนวทางถ่ายภาพแต่ละสไลด์ ใช้เฉพาะข้อมูลสินค้านี้: "
+      };
+      question.value = button.id==="wbBrief" ? briefs[window.sellerkitLanguage()] || briefs.ru : button.textContent;
       question.focus();
     };
   }
@@ -320,5 +327,5 @@
   for (const button of document.querySelectorAll("[data-assistant-open]")) button.onclick = () => openPage("assistant");
   element("assistantBack").onclick = overview;
 
-  window.sellerDesigner = { open() { overview(); refreshAccess(); } };
+  window.sellerDesigner = { draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
 })();

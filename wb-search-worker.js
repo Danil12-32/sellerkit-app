@@ -71,9 +71,11 @@ function load() {
   return loading;
 }
 
-function search({ query, min }) {
+function search({ query, min, growth }) {
   const words = normalize(query).split(" ").filter(Boolean).map(word => " " + word + " ");
-  if (!words.length) return [];
+  if (!words.length && !growth) return [];
+  if (growth) return rows.filter(r => Number.isFinite(r.previous) && r.volume > r.previous && r.volume >= min && words.every(w => r.words.includes(w)))
+    .sort((a,b) => (b.volume-b.previous)-(a.volume-a.previous) || b.volume-a.volume);
   return rows.filter(row => row.volume >= min && words.every(word => row.words.includes(word)))
     .sort((a, b) => b.volume - a.volume);
 }
