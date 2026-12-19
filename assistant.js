@@ -123,6 +123,7 @@
 
   function renderLimits(now) {
     limits.hidden = !access;
+    window.dashboard?.daily(available && usage?.resetAt > now ? usage : null);
     if (!access) return;
 
     const today = available && usage?.resetAt > now ? usage : null;
@@ -176,7 +177,7 @@
     usageTimer = setTimeout(() => {
       usage = null;
       renderControls();
-      if (element("assistant").classList.contains("active")) refreshAccess();
+      if (["home","assistant"].some(id=>element(id).classList.contains("active"))) refreshAccess();
     }, resetAt - Date.now());
   }
 
@@ -272,7 +273,9 @@
       if (!answer) throw Error("ASSISTANT_UNAVAILABLE");
       dialog.title ||= text.slice(0, 56);
       dialog.messages = [...dialog.messages, { role: "user", content: text }, { role: "assistant", content: answer }].slice(-80);
+      dialog.at = Date.now();
       const saved = save(dialog);
+      window.dashboard?.record("chat");
       if (current === dialog) {
         question.value = "";
         status.textContent = saved ? "" : "Диалог сохранён до закрытия страницы.";
@@ -327,5 +330,7 @@
   for (const button of document.querySelectorAll("[data-assistant-open]")) button.onclick = () => openPage("assistant");
   element("assistantBack").onclick = overview;
 
-  window.sellerDesigner = { draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
+  window.sellerDesigner = { latest:()=>dialogs[0], resume:()=>start(dialogs[0]), draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
+window.dashboard?.render();
+  if (telegram?.initData && window.dashboard) refreshAccess();
 })();
