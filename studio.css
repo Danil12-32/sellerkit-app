@@ -143,3 +143,32 @@ nav button[data-page=calc].active svg{color:inherit}
 #textStatus{scroll-margin:20px}
 #toolAnswer p{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){#toolAnswer>div{animation:toolFade .28s ease-out}@keyframes toolFade{from{opacity:0;transform:translateY(6px)}}}
+
+#ideaFields label{display:block;margin:14px 0}
+#ideaFields input,#ideaFields select{display:block;width:100%;font-size:16px;margin-top:6px}
+#ideaFilters h4{margin:16px 0 8px}
+#ideaFilters button{display:inline-block;width:auto;max-width:100%;margin:0 5px 7px 0;padding:10px 13px;font-size:14px;border:1px solid #849a9466;border-radius:22px;color:inherit;background:#87978e16}
+#ideaFilters button[aria-pressed=true]{background:#7fe7b8;color:#0e271d}
+#ideaFilters p{font-size:13px;margin:4px 0 14px}
+#textForm .ideaNote,#textForm .ideaCard{padding:14px;border-radius:16px;border:1px solid #7da79155;background:#829c9212;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0;line-height:1.45}
+#textForm .ideaNote{font-size:14px;border-left:3px solid #62c699}
+#textForm .ideaCard h3{color:#73dfae;margin:0 0 14px;font-size:18px}
+#textForm .ideaCard p{margin:9px 0;font-size:15px}
+#textForm .ideaCard button{margin-top:6px;font-size:14px}
+@media(prefers-color-scheme:light){#textForm .ideaCard h3{color:inherit}}
+#textForm [hidden]{display:none!important}
+.sales label{display:block;margin:14px 0;font-size:14px}
+.sales :is(select,input,textarea){display:block;width:100%;margin-top:6px;font-size:16px}
+.sales textarea{min-height:72px}
+.sales .slot{padding:6px 0 12px;border-top:1px solid #78998966}
+#textForm .sales button{white-space:normal;overflow-wrap:anywhere;margin:5px 0;font-size:14px}
+.roleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#textForm .roleGrid button{display:block;text-align:left;padding:16px 10px;width:100%;color:inherit;background:#629e8226;border:1px solid #71ca9d66;border-radius:15px}
+.roleGrid small,.sales small{display:block;margin:8px 0;line-height:1.45;opacity:.82}
+.roleGrid button:last-child{grid-column:span 2}
+.simHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.simChat{max-height:42dvh;overflow:auto;padding:6px 0}
+#textForm .simChat p{max-width:86%;border-radius:15px 15px 15px 3px;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#87978e27;font-size:15px;line-height:1.45;margin:9px 0}
+#textForm .simChat .out{background:#83dfb9;color:#10271d;margin-left:auto;border-radius:15px 15px 3px}
+#textForm.sim #toolInput{min-height:55px;height:70px;font-size:16px;border-radius:18px}
+#textForm .ideaCard summary{cursor:pointer;font-weight:700}
