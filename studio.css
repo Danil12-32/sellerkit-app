@@ -129,3 +129,17 @@ nav button[data-page=calc].active svg{color:inherit}
 #skTour .tourFeedback .tourProfit{font-size:21px}
 #skTour .review .tourFeedback{background:#ffbb5c14;color:#ffce89}
 [data-theme=light] #skTour .review .tourFeedback{color:#804805;background:#fff0d9}
+
+#textForm #toolInput{min-height:84px;margin-bottom:8px}
+#textForm #extraToolFields{border:0;padding:0;margin:13px 0 16px}
+#textForm summary{color:var(--green);font-size:14px;cursor:pointer;padding:7px 0}
+#unitPrompt:not([hidden]),#toolEdit:not([hidden]){display:block;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+#toolEdit label,#unitPrompt p{display:block;color:var(--text);font-size:16px;line-height:1.4;margin:0 0 10px;font-weight:650}
+#editChoices{display:flex;flex-wrap:wrap;gap:8px}
+#editChoices button,#unitPrompt button{width:auto;min-height:42px;font-size:14px;white-space:normal;overflow-wrap:anywhere;border-radius:12px;padding:9px 13px}
+#unitPrompt button{margin:4px 6px 0 0}
+#textForm #revisionInput{min-height:74px;font-size:16px;margin:12px 0 8px}
+#reviseTool,#makeText{width:100%;min-height:48px}
+#textStatus{scroll-margin:20px}
+#toolAnswer p{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#toolAnswer>div{animation:toolFade .28s ease-out}@keyframes toolFade{from{opacity:0;transform:translateY(6px)}}}
