@@ -114,5 +114,18 @@ nav button[data-page=calc].active svg{color:inherit}
 #skTour .tourOpen{width:100%;padding:12px 6px;margin:6px 0 0;background:none;color:var(--ink);border:0;font-size:15px}
 #skTour .tourRow small{margin-top:9px;font-size:15px;line-height:1.48}
 #skTour .tourFoot button:first-child:not(.tourNext){min-width:50px}
-@media(prefers-reduced-motion:no-preference){#skTour .tourAnswer:not([hidden]){animation:tourSlide .2s ease-out}}
+
 @media(max-height:610px){#skTour .tourBody{padding:6px 1px}#skTour h2{font-size:23px;margin:12px 0}#skTour .tourExample>.tourRow{padding:9px 0}}
+
+#skTour .tourExample>small{font-size:13px;font-weight:550;margin:16px 0 8px;text-align:left;color:var(--muted)}
+#skTour .tourChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#skTour .tourChoices button{margin:0;padding:11px 6px;border-radius:13px;min-height:49px;line-height:1.28;font-size:15px;overflow-wrap:anywhere;white-space:normal;border:1px solid var(--hair);background:var(--field);color:var(--text)}
+#skTour .tourChoices button[aria-pressed=true]{background:var(--shade);border-color:var(--ink);color:var(--ink)}
+#skTour .tourAnswer{padding:0}
+#skTour .tourFeedback{margin-top:15px;padding:13px;border-radius:13px;background:var(--shade);color:var(--ink)}
+#skTour .tourFeedback small{margin:0 0 6px;font-size:13px;letter-spacing:.04em;text-align:left;text-transform:uppercase;color:inherit}
+#skTour .tourFeedback p{color:var(--text);font-size:14px;line-height:1.42;margin:0 0 8px;font-weight:400}
+#skTour .tourFeedback strong{display:block;font-size:16px;font-weight:650;white-space:pre-line}
+#skTour .tourFeedback .tourProfit{font-size:21px}
+#skTour .review .tourFeedback{background:#ffbb5c14;color:#ffce89}
+[data-theme=light] #skTour .review .tourFeedback{color:#804805;background:#fff0d9}
