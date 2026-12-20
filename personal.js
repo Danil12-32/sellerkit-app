@@ -1,5 +1,5 @@
 window.personal=(()=>{
- const root=document.documentElement,tg=window.Telegram?.WebApp;
+ const root=document.documentElement;
  const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(historyKey+k))??d}catch{return d}};
  function put(k,v){try{localStorage.setItem(historyKey+k,JSON.stringify(v));return true}catch{alert('Не удалось сохранить. Проверь свободное место на устройстве.');return false}}
  const p=read('-prefs',{}),settings=$('settings');
@@ -43,7 +43,6 @@ window.personal=(()=>{
  pref(look,'accent','Акцент','Как в теме|Мятный|Голубой|Сиреневый|Персиковый');
  pref(look,'compact','Компактный режим',true);
  pref(look,'reduce','Уменьшить движение',true);
- if(tg?.HapticFeedback)pref(look,'vibrate','Вибрация при нажатии',true);
  function appearance(){
   root.classList.toggle('compactUI',!!p.compact);root.classList.toggle('stillUI',!!p.reduce);
   const colors={'Мятный':['#86e6ba','#126345'],'Голубой':['#98ceff','#135589'],'Сиреневый':['#cab3ff','#65429c'],'Персиковый':['#ffc29d','#903d16']};
@@ -51,7 +50,6 @@ window.personal=(()=>{
   for(const k of ['--accent','--green'])if(color)root.style.setProperty(k,color);else root.style.removeProperty(k)
  }
  new MutationObserver(appearance).observe(root,{attributes:true,attributeFilter:['data-theme']});appearance();
- document.addEventListener('click',e=>{if(p.vibrate&&e.target.closest('button'))try{tg.HapticFeedback.selectionChanged()}catch{}});
  const data=group('Данные и история');
  add(data,'small','Данные сохраняются на этом устройстве.');
  pref(data,'history','Сохранять историю генераций и оценки',true,true);
@@ -67,8 +65,20 @@ window.personal=(()=>{
   }location.reload()
  }});
  const about=group('О приложении');
- add(about,'b','SellerKit Studio · 21.12.2026');
- add(about,'p','Что нового · Карточки товаров, настройки ассистента, сравнение обложек и статистика тренировок.');
+ add(about,'b','SellerKit Studio');
+ add(about,'small','Последнее обновление — 21.12.2026');
+ const news=add(about,'details');
+ add(news,'summary','Что нового');
+ for(const [name,change] of [
+  ['ИИ-ассистент','В чате можно выбрать стиль, длину и язык ответов. В настройках «Мой бизнес» можно указать площадку и аудиторию.'],
+  ['Мои товары','Сохраняй фото, цены и характеристики на устройстве и подставляй данные в формы.'],
+  ['Анализ конкурентов','Сравнивай до трёх конкурентов по фото, описаниям и ценам.'],
+  ['Контент-план','Планируй по ролику в день на 7 или 30 дней. Сценарии с таймингом можно скачать для Excel.'],
+  ['Тренажёр продаж','Выбирай одного из трёх покупателей. После пяти ответов получишь разбор. Теперь видны остаток запросов и история оценок.'],
+  ['Юнит-экономика','Рассчитывай минимальную цену, допустимую скидку и бюджет на рекламу с одной продажи.']
+ ]){
+  const row=add(news,'p');add(row,'b',name);add(row,'small',change)
+ }
  for(const [t,file] of [['Соглашение и оферта','terms'],['Конфиденциальность','privacy']]){
   const a=add(about,'a',t);a.href='./'+file+'.html';a.target='_blank';a.rel='noopener'
  }
