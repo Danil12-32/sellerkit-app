@@ -204,3 +204,22 @@ nav button[data-page=calc].active svg{color:inherit}
  #textForm .roleGrid button{padding-inline:8px}
  #textForm .roleGrid button:last-child{column-gap:8px}
 }
+.pref{margin-block:14px;overflow-wrap:anywhere}
+.pref summary{font-weight:700;font-size:17px;cursor:pointer;line-height:1.4}
+.pref[open] summary{margin-bottom:15px}
+.pref label,#settings label{display:block;margin:14px 0 6px}
+.pref small,#settings small{display:block;color:var(--muted,#aec3b8);line-height:1.5;margin:7px 0}
+.pref button,.pref a,#settings .pref button{display:block;width:100%;margin:10px 0;padding:12px;text-align:left;font-size:15px;border-radius:13px}
+.pref a{color:var(--green)}
+#settings .prefCheck{display:flex;gap:12px;align-items:center;line-height:1.35}
+#settings .prefCheck input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--green)}
+.itemRow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 0}
+.itemRow div{flex:1;min-width:0}
+.pref img{width:96px;border-radius:12px}
+.itemRow img{width:48px;height:52px;object-fit:cover}
+.itemRow button{width:auto;font-size:13px}
+.compactUI .page .card{padding:11px;margin-block:9px}
+.compactUI .page :is(h1,h2,h3,p){margin-block:7px}
+.compactUI .page .skTile{min-height:86px;padding:10px}
+.stillUI *,.stillUI *::before,.stillUI *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.pref[hidden],.pref img[hidden]{display:none!important}

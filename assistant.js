@@ -269,7 +269,7 @@
       const messages = dialog.messages.slice(-8).map(({ role, content }) => ({
         role, content: role === "assistant" ? (readableAnswer(content) || content).slice(-1800) : content.slice(0,1800)
       }));
-      const data = await api("assistant_chat", { question: text, history: messages });
+      const data = await api("assistant_chat", { question: window.personal?.question(text)??text, language:window.personal?.language(text)||window.sellerkitLanguage?.()||"ru", history: messages });
       updateUsage(data.usage);
       const answer = typeof data.answer === "string" ? readableAnswer(data.answer) : "";
       if (!answer) throw Error("ASSISTANT_UNAVAILABLE");
@@ -287,6 +287,7 @@
       updateUsage(error.usage);
       let message = {
         ASSISTANT_LIMIT: "Дневной лимит исчерпан. Попробуй позже.",
+        PREF_LENGTH: "Сократи вопрос. Вместе с настройками доступно 2 000 символов.",
         ASSISTANT_TIMEOUT: "Ответ задержался. Попробуй задать вопрос ещё раз.",
         INVALID_ASSISTANT_INPUT: "Проверь текст вопроса. Максимум 2 000 символов.",
         INVALID_TELEGRAM_AUTH: "Сессия устарела. Открой SellerKit заново в Telegram."
@@ -339,7 +340,8 @@
   for (const button of document.querySelectorAll("[data-assistant-open]")) button.onclick = () => openPage("assistant");
   element("assistantBack").onclick = overview;
 
-  window.sellerDesigner = { updateUsage, latest:()=>dialogs[0], resume:()=>start(dialogs[0]), draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
+  window.sellerDesigner = { clear(){if(request)return alert("Дождись ответа ассистента.");if(storageKey)localStorage.removeItem(storageKey);dialogs=[];current=null;question.value="";renderHistory()}, updateUsage, latest:()=>dialogs[0], resume:()=>start(dialogs[0]), draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
 window.dashboard?.render();
   if (telegram?.initData && window.dashboard) refreshAccess();
 })();
+
