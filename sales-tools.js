@@ -35,16 +35,98 @@ function practice(){
  input.placeholder='Ответ покупателю…';$('makeText').textContent=turnLog.length===9?'Получить разбор':'Отправить';
 }
 function slot(){
- const i=slots.length,title=i?'Конкурент '+i:'Твой товар';
- const box=el(bottom,'div','','slot'),desc=el(el(box,'label',title),'textarea');desc.placeholder='Цена, комплект, особенности';desc.maxLength=1600;
+ const box=el(bottom,'section','','slot'),head=el(box,'div','','simHead'),name=el(head,'strong');
+ const own=!slots.length;
+ const desc=el(box,'textarea');desc.maxLength=1400;
+ desc.placeholder=own?'Например, термокружка 500 мл, крышка с замком':'Отличия товара, комплект, текст на обложке';
+ const price=el(box,'input');price.inputMode='decimal';price.placeholder='Цена за штуку, ₽ · необязательно';
+ const preview=el(box,'img');preview.hidden=true;
  const file=el(box,'input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.hidden=true;
- const pick=button(box,'＋ Фото или скриншот',()=>file.click());
- const remove=button(box,'Убрать фото',()=>{file.value='';file.onchange();desc.dispatchEvent(new Event('input',{bubbles:true}))});
- file.onchange=()=>{remove.hidden=!file.files.length;pick.textContent=remove.hidden?'＋ Фото или скриншот':'✓ '+file.files[0].name+' · заменить'};file.onchange();
- slots.push({title,desc,file})
+ const pick=button(box,'＋ Добавить фото',()=>file.click());
+ const remove=button(box,'Убрать фото',()=>{file.value='';file.onchange()});
+ remove.hidden=true;
+ const slotData={box,name,desc,file,price};
+ slots.push(slotData);
+ file.onchange=()=>{
+   if(slotData.url)URL.revokeObjectURL(slotData.url);
+   const photo=file.files[0];remove.hidden=preview.hidden=!photo;
+   if(photo){preview.src=slotData.url=URL.createObjectURL(photo)}else preview.removeAttribute('src');
+   pick.textContent=photo?'Заменить фото':'＋ Добавить фото';
+   desc.dispatchEvent(new Event('input',{bubbles:true}))
+ };
+ if(!own)slotData.drop=button(head,'Удалить',()=>{
+   if(slotData.url)URL.revokeObjectURL(slotData.url);
+   slots.splice(slots.indexOf(slotData),1);box.remove();numberSlots();bottom.dispatchEvent(new Event('input',{bubbles:true}))
+ });
+ numberSlots()
+}
+let more;
+function numberSlots(){
+ slots.forEach((v,i)=>{
+   v.title=v.name.textContent=i?'Конкурент '+i:'Мой товар';
+   v.desc.setAttribute('aria-label',v.title+' · описание');v.price.setAttribute('aria-label',v.title+' · цена');
+   if(v.drop)v.drop.hidden=slots.length===2
+ });
+ if(more)more.hidden=slots.length>=4
+}
+async function pairPhotos(left,right){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('Не удалось подготовить фото.');
+ const images=await Promise.all([left,right].map(async url=>{const im=new Image();im.src=url;await im.decode();return im}));
+ const side=images.reduce((n,img)=>n+img.width/img.height,0)<2;
+ for(const size of [1600,1280,1024]){
+   canvas.width=canvas.height=size;ctx.fillStyle='white';ctx.fillRect(0,0,size,size);
+   images.forEach((im,i)=>{
+     const w=side?size/2:size,h=side?size:size/2,x=side?w*i:0,y=side?0:h*i;
+     const scale=Math.min((w-12)/im.width,(h-56)/im.height);
+     ctx.fillStyle='#133325';ctx.font='bold 32px sans-serif';ctx.fillText('Конкурент '+(i+2),x+12,y+36);
+     ctx.drawImage(im,x+(w-im.width*scale)/2,y+44+(h-44-im.height*scale)/2,im.width*scale,im.height*scale)
+   });
+   for(const q of [.88,.75,.6]){const jpeg=canvas.toDataURL('image/jpeg',q);if(jpeg.length<=600000)return jpeg}
+ }
+ throw Error('Уменьши последние два фото и попробуй ещё раз.')
+}
+function brief(context,k,s,selection,legacy){
+ if(!legacy)return;
+ const goals={
+ ad:'Заголовок и цельное подробное объявление на 500–800 знаков для указанной площадки. Включи естественные поисковые фразы, пример использования, детали продавца и призыв. Не выдумывай товарные свойства, наличие, доставку.',
+ reply:'Три готовых ответа разной длины, почему работают и чего нельзя писать.',
+ dialog:'Разбери фразу продавца, цель и ошибку. Предложи 2–3 готовых сообщения и что нельзя писать.',
+ review:'Три спокойных публичных ответа с приветствием. На претензию — сожаление и конкретный следующий шаг в личном чате. Имя, возврат, срок и гарантия только из данных продавца.',
+ reels:'Распиши от нуля до выбранной длительности кадры, действия, дословные реплики и титры для выбранной площадки.'
+ };
+ if(k==='analysis'&&s.mode==='reply')k='review';
+ if(goals[k])context.формат=goals[k];
+ if(k==='dialog'||k==='reply'){
+  context.данные=['Клиент: '+context.данные,s.seller&&'Продавец: '+s.seller,s.last&&'Клиент: '+s.last].filter(Boolean).join('\n');
+  context.формат+=' Уважай отказ. Если нужен конкретный цвет, спроси, можно ли сообщить о его появлении. Не обещай срок, не дави и не навязывай замену.'
+ }
+ if(k==='competitors'){
+   const four=s.products.filter(p=>p.photo).length===4;
+   context.настройки=[];
+   context.данные=s.products.map(p=>[p.title,p.photo?(four&&p.photo>=3?'Фото 3, подпись «'+p.title+'»':'Фото '+p.photo):'Только текст',p.text,p.price&&p.price+' ₽ за штуку'].filter(Boolean).join(' · ')).join('\n');
+   context.формат='Сравни все указанные товары по отдельности. Если своего товара нет, сравни конкурентов между собой. Различай подписи и порядок фото. Сопоставь цены, комплектность, читаемость и преимущества, затем дай три приоритетных рекомендации для своей обложки. Не приписывай неизвестные характеристики.';
+   delete context.settings
+ }
+ if(selection){
+  context.данные=(context.данные||'Разные ниши')+' · '+selection.platform+' · бюджет '+selection.budget+' ₽. На закупку '+Math.floor(selection.budget*0.8)+' ₽.';
+  context.ограничения=Array.from(document.querySelectorAll('#ideaFilters [aria-pressed=true]'),b=>b.textContent);
+  context.формат='Три конкретных товара, каждый отдельным нумерованным блоком. Укажи сценарные диапазоны закупки и продажи за единицу, риск, проверку образца и запросы для проверки спроса. Без обещаний по спросу, сертификации и маркировке.'
+ }
+}
+function comparePrices(s){
+ const products=s.products.filter(p=>p.price);
+ if(!products.length)return;
+ const card=document.createElement('article');card.className='ideaCard';el(card,'h3','Цены за штуку');
+ const base=s.products[0].price;if(base)el(card,'small','Разница относительно «'+s.products[0].title+'»');
+ for(const p of products){
+  const diff=base?p.price-base:0;
+  el(card,'p',p.title+' · '+p.price.toLocaleString('ru-RU')+' ₽'+(base&&p!==s.products[0]?(diff?' ('+(diff>0?'+':'')+Number(diff.toFixed(2))+' ₽)':' (та же цена)'):''))
+ }
+ $('toolAnswer').prepend(card)
 }
 function setup(k){
- $('toolCost').hidden=false;key=k;role=-1;controls={};slots=[];
+ $('toolCost').hidden=false;for(const v of slots||[])if(v.url)URL.revokeObjectURL(v.url);more=null;key=k;role=-1;controls={};slots=[];
  const input=$('toolInput'),label=$('toolLabel'),make=$('makeText'),extra=$('extraToolFields');
  top?.remove();bottom?.remove();$('textForm').classList.remove('sim');
  input.hidden=label.hidden=k==='competitors';input.oninput=null;input.maxLength=7000;extra.hidden=k==='trainer';make.hidden=false;
@@ -62,8 +144,8 @@ function setup(k){
   practice()
  }
  if(k==='competitors'){
-  el(top,'p','Добавь текст или фото каждого товара. Ссылки не открываем.','ideaNote');slot();slot();
-  const add=button(bottom,'＋ Добавить конкурента',()=>{slot();bottom.append(add);add.hidden=slots.length===4});
+  el(top,'p','Сравни свой товар с 1–3 конкурентами или оставь свой блок пустым и сравни конкурентов между собой. Добавь фото, описание или цену. Ссылки не открываются.','ideaNote');slot();slot();
+  more=button(bottom,'＋ Добавить конкурента',()=>{slot();bottom.append(more);slots.at(-1).box.scrollIntoView({block:'nearest'})});
   extra.open=true;make.textContent='Сравнить товары'
  }
  if(k==='analysis'||k==='review'){
@@ -115,13 +197,13 @@ function prepare(files){
  }
  if(key==='competitors'){
   s.products=[];
-  for(const {title,desc,file} of slots){
+  for(const {title,desc,file,price} of slots){
    const text=desc.value.trim(),pic=file.files[0];
    if(/https?:\/\//i.test(text))throw Error('Замени ссылку скриншотом.');
-   if(!text&&!pic){if(!s.products.length)throw Error('Добавь свой товар');continue}
-   s.products.push({title,text,photo:pic?files.push(pic):null})
+   const raw=price.value.trim().replace(/\s/g,'').replace(',','.');if(raw&&(!/^\d{1,9}(?:\.\d{1,2})?$/.test(raw)||Number(raw)<=0))throw Error(title+' · проверь цену');if(!text&&!pic&&!raw)continue
+   s.products.push({title,text,price:Number(raw)||null,photo:pic?files.push(pic):null})
   }
-  if(s.products.length<2)throw Error('Добавь конкурента')
+  if(s.products.length<2)throw Error('Заполни хотя бы два товара для сравнения.')
  }
  return s
 }
@@ -233,5 +315,5 @@ function videoPlan(data,s){
  return {sheet,rows}
 }
 
-return {setup,prepare,render,seo,trainingRequest,videoPlan}
+return {setup,prepare,render,seo,brief,pairPhotos,comparePrices,trainingRequest,videoPlan}
 })();
