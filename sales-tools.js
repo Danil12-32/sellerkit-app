@@ -9,6 +9,52 @@ const roles=[
 let top,bottom,controls,slots,role,key;
 const storage=()=>historyKey+'-sim-v3';
 function save(){try{localStorage.setItem(storage(),JSON.stringify({role,turnLog,draft:$('toolInput').value}))}catch{}}
+const marks={
+ coins:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 11c0 4 16 4 16 0"/>',
+ person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+ parcel:'<path fill="currentColor" fill-opacity=".14" d="M5 18 24 8l19 10v19L24 47 5 37Z"/><path d="m5 18 19 10 19-10M24 28v19M15 13l19 10v7M11 32l6 3M39 3v7m-3.5-3.5h7"/>',
+ basket:'<path d="m13 19 7-12m15 12L28 7"/><path fill="currentColor" fill-opacity=".14" d="M6 23h36l-4 17q-.5 3-4 3H14q-3 0-4-3Z"/><rect x="4" y="18" width="40" height="5" rx="2"/><path d="M17 29l1 7m6-7v7m7-7-1 7"/>',
+ upset:'<circle cx="22" cy="26" r="18" fill="currentColor" fill-opacity=".12"/><path d="m12 20 6 3m14-3-6 3m-10 4v.5m12-.5v.5M16 36q6-7 12 0M35 3v5m6 3 4-4m-3 10h4"/>'
+};
+function symbol(parent,name,large=false){
+ const icon=el(parent,'span','',large?'roleArt':'roleMark');
+ icon.setAttribute('aria-hidden','true');
+ const size=large?50:24;
+ icon.innerHTML='<svg viewBox="0 0 '+size+' '+size+'" fill="none" stroke="currentColor" stroke-width="'+(large?3:1.8)+'" stroke-linejoin="round" stroke-linecap="round">'+marks[name]+'</svg>';
+}
+let meter,serial=0;
+async function refreshQuota(usage){
+ const id=++serial,box=meter;
+ if(!box)return;
+ try{
+  const a=usage?{available:true,usage}:await billingRequest('assistant_access');
+  if(id!==serial)return;
+  let title,left,max,hint='';
+  if(a.available===true){
+   title='Общий лимит с ИИ-ассистентом';
+   left=a.usage?.remaining;max=a.usage?.dailyLimit??a.dailyLimit;
+   hint='Осталось на сегодня';
+   if(Number.isFinite(a.usage?.resetAt))hint+=' · обновится в '+new Date(a.usage.resetAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  }else if(a.available===false){
+   const b=await billingRequest('access');
+   if(id!==serial)return;
+   const trial=b.trial===true||!b.until;
+   title=trial?'Пробные генерации':'Генерации инструментов';
+   left=!b.until&&!b.trial?15:trial||b.until>Date.now()?b.credits:0;
+   if(trial&&left<=15)max=15;
+   hint='Осталось для тренажёра и других функций';
+  }
+  if(!Number.isSafeInteger(left)||left<0)throw Error();
+  box.replaceChildren();
+  el(box,'b',title);el(box,'strong',String(left)+(max?' из '+max:''));
+  el(box,'small',hint);
+  if(max){const bar=el(box,'progress');bar.max=max;bar.value=left;bar.setAttribute('aria-label',title)}
+ }catch{
+  if(id!==serial)return;
+  box.replaceChildren();el(box,'small','Не удалось узнать остаток запросов');
+  button(box,'Обновить',()=>refreshQuota())
+ }
+}
 function practice(){
  const input=$('toolInput'),end=turnLog.length===10;
  top.replaceChildren();$('textForm').classList.toggle('sim',role>=0&&!end);
@@ -19,7 +65,10 @@ function practice(){
   const grid=el(top,'div','','roleGrid');
   roles.forEach(([title,desc,first],i)=>{
    const b=button(grid,'',()=>{role=i;turnLog=[{role:'Клиент',text:first}];save();practice()});
-   el(b,'strong',title);el(b,'small',desc)
+   if(i<2)symbol(b,i?'person':'coins');
+   else symbol(b,'upset',true);
+   el(b,'strong',title);el(b,'small',desc);
+   if(i<2)symbol(b,i?'basket':'parcel',true)
   });return
  }
  const head=el(top,'div','','simHead');el(head,'b',roles[role][0]+' · ИИ');
@@ -141,10 +190,12 @@ function setup(k){
  if(k==='trainer'){
   input.maxLength=500;input.oninput=save;
   try{const x=JSON.parse(localStorage.getItem(storage()));if(x&&roles[x.role]&&x.turnLog.length%2&&x.turnLog.length<10){role=x.role;turnLog=x.turnLog;input.value=x.draft||''}}catch{}
-  practice()
+  practice();
+  meter=el(bottom,'div','Проверяем остаток запросов…','simQuota');
+  meter.setAttribute('role','status');refreshQuota()
  }
  if(k==='competitors'){
-  el(top,'p','Сравни свой товар с 1–3 конкурентами или оставь свой блок пустым и сравни конкурентов между собой. Добавь фото, описание или цену. Ссылки не открываются.','ideaNote');slot();slot();
+  el(top,'p','Сравни свой товар с 1–3 конкурентами или оставь свой блок пустым и сравни конкурентов между собой. ИИ видит только твои фото и текст. Ссылки не открывает, продажи и остатки не проверяет.','ideaNote');slot();slot();
   more=button(bottom,'＋ Добавить конкурента',()=>{slot();bottom.append(more);slots.at(-1).box.scrollIntoView({block:'nearest'})});
   extra.open=true;make.textContent='Сравнить товары'
  }
@@ -315,5 +366,5 @@ function videoPlan(data,s){
  return {sheet,rows}
 }
 
-return {setup,prepare,render,seo,brief,pairPhotos,comparePrices,trainingRequest,videoPlan}
+return {refreshQuota,setup,prepare,render,seo,brief,pairPhotos,comparePrices,trainingRequest,videoPlan}
 })();

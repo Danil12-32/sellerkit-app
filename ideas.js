@@ -21,7 +21,7 @@ const sourcingUI=(()=>{
    if(key!=="ideas")return;
    const top=document.createElement("div");top.id="ideaFields";top.dataset.keepLanguage="";
    $("toolLabel").before(top);
-   node("p",top,toolLang("ИИ не видит текущий спрос и цены. Сверь идеи с выдачей площадки и предложениями поставщиков.|AI has no live demand or prices. Check listings and suppliers.|Keine Live-Daten. Preise und Nachfrage prüfen.|无实时价格和需求，请核实。|ไม่มีราคาและอุปสงค์สด โปรดตรวจสอบ"),"ideaNote");
+   node("p",top,toolLang("ИИ не видит текущий спрос и цены. Перед закупкой проверь спрос на площадке, уточни цену у поставщика и посчитай прибыль с учётом комиссий и доставки.|AI has no live demand or prices. Check listings and suppliers.|Keine Live-Daten. Preise und Nachfrage prüfen.|无实时价格和需求，请核实。|ไม่มีราคาและอุปสงค์สด โปรดตรวจสอบ"),"ideaNote");
    const label=node("label",top,toolLang("Бюджет на запуск, ₽|Launch budget, ₽|Startbudget, ₽|启动预算, ₽|งบเริ่มต้น ₽"));
    const amount=node("input",label);amount.id="ideaBudget";amount.inputMode="numeric";amount.placeholder="40 000";
    const channel=node("label",top,toolLang("Где продаёшь|Sales channel|Vertriebskanal|销售渠道|ช่องทางขาย"));
