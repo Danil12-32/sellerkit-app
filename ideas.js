@@ -79,5 +79,16 @@ const sourcingUI=(()=>{
    });
    return history.join("\n\n");
  }
- return {setup,selection,render,busy};
+ function estimate(s){
+   const card=document.createElement("article");card.className="ideaCard";$("toolAnswer").prepend(card);
+   const funds=Math.floor(s.budget*8/10);
+   node("h3",card,"Пробная партия · "+s.platform);
+   node("p",card,"На товар "+funds.toLocaleString("ru-RU")+" ₽ · резерв на расходы "+(s.budget-funds).toLocaleString("ru-RU")+" ₽");
+   const label=node("label",card,"Цена поставщика за штуку, ₽");
+   const a=node("input",label);a.inputMode="decimal";a.placeholder="Например, 220";
+   const qty=node("p",card,"Введи цену, чтобы узнать размер партии.");
+   a.oninput=()=>{const p=Number(a.value.replace(/\s/g,"").replace(",","."));
+     qty.textContent=p>=.01&&Number.isFinite(p)?"Хватит на "+Math.floor(funds*100/Math.round(p*100)).toLocaleString("ru-RU")+" шт.":"Проверь цену."};
+ }
+ return {setup,selection,render,busy,estimate};
 })();
