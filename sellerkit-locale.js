@@ -258,7 +258,7 @@ window.sellerkitExtraPhrases = new Map([
   ["Проверить получателя",["Check recipient"]],
   ["Найди пользователя по Telegram ID и проверь баланс, который хранится на сервере.",["Look up a Telegram ID and check the account's saved balance."]],
   ["Telegram ID пользователя",["User's Telegram ID"]],
-  ["Например: 1046253780",["For example: 1046253780"]],
+  ["Например: 123456789",["For example: 123456789"]],
   ["🔎 Найти",["🔎 Search"]],
   ["👥 Последние 25",["👥 Last 25"]],
   ["🤖 Нейросеть VseGPT",["🤖 VseGPT AI"]],
