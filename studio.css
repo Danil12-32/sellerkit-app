@@ -87,3 +87,32 @@ nav button[data-page=calc].active svg{color:inherit}
 #calc .moneyMenu button span{max-width:100%}
 #calc .moneyMenu button svg{flex-shrink:0}
 #calc .profitLine:has(#profit:not(.good):not(.bad))+#calcWarning{color:var(--muted)}
+#functions .skTile .toolIcon,#skTour .toolIcon{
+ display:block;box-sizing:border-box;width:40px;height:40px;padding:8px;
+ border-radius:13px;background:color-mix(in srgb,var(--accent) 12%,transparent);
+ border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);
+ fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+ transform:rotate(-6deg);transition:transform .18s ease;flex-shrink:0
+}
+[data-theme=light] :is(#functions .skTile,#skTour) .toolIcon{stroke:color-mix(in srgb,var(--accent) 45%,#102839);background:color-mix(in srgb,var(--accent) 28%,white)}
+#functions .skTile:active .toolIcon{transform:rotate(5deg) scale(.93)}
+#skTour .tourHead,#skTour .tourRow>strong{display:flex;align-items:center;gap:12px}
+#skTour .tourRow>strong .toolIcon{width:33px;height:33px;padding:6px;border-radius:10px}
+#skTour .tourHead>.toolIcon{width:51px;height:51px;padding:10px;border-radius:16px}
+#skTour .tourHead>div{flex:1;min-width:0}
+#skTour .tourHead select{display:block;width:100%;margin:2px 0 0;padding:0 20px 0 0;min-height:32px;height:32px;border:0;border-radius:0;color:var(--text);background:transparent;font-size:16px;font-weight:650;text-overflow:ellipsis;appearance:auto}
+#skTour option{background:var(--panel);color:var(--text)}
+#skTour .tourBody{padding:14px 1px;overflow-wrap:anywhere;min-width:0}
+#skTour h2{margin:18px 0 16px}
+#skTour .tourCaption{font-size:14px;color:var(--muted)}
+#skTour .tourPrompt{font-size:17px;line-height:1.45;margin:14px 0 0}
+#skTour .tourExample>.tourRow{padding:13px 0}
+#skTour .tourExample small{white-space:normal;text-align:right;font-size:16px}
+#skTour .tourExample button{margin-top:14px;padding:14px;min-height:46px}
+#skTour .tourExample button[aria-expanded=true]{padding:6px;min-height:36px;font-size:14px}
+#skTour .tourAnswer{padding:12px 0 0;color:var(--ink);font-weight:650;font-size:17px;line-height:1.4}
+#skTour .tourOpen{width:100%;padding:12px 6px;margin:6px 0 0;background:none;color:var(--ink);border:0;font-size:15px}
+#skTour .tourRow small{margin-top:9px;font-size:15px;line-height:1.48}
+#skTour .tourFoot button:first-child:not(.tourNext){min-width:50px}
+@media(prefers-reduced-motion:no-preference){#skTour .tourAnswer:not([hidden]){animation:tourSlide .2s ease-out}}
+@media(max-height:610px){#skTour .tourBody{padding:6px 1px}#skTour h2{font-size:23px;margin:12px 0}#skTour .tourExample>.tourRow{padding:9px 0}}
