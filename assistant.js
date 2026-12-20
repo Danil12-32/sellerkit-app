@@ -339,7 +339,7 @@
   for (const button of document.querySelectorAll("[data-assistant-open]")) button.onclick = () => openPage("assistant");
   element("assistantBack").onclick = overview;
 
-  window.sellerDesigner = { latest:()=>dialogs[0], resume:()=>start(dialogs[0]), draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
+  window.sellerDesigner = { updateUsage, latest:()=>dialogs[0], resume:()=>start(dialogs[0]), draft(text) { start(); question.value=text; }, open() { overview(); refreshAccess(); } };
 window.dashboard?.render();
   if (telegram?.initData && window.dashboard) refreshAccess();
 })();
