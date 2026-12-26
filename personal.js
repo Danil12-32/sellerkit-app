@@ -51,13 +51,50 @@ window.personal=(()=>{
  }
  new MutationObserver(appearance).observe(root,{attributes:true,attributeFilter:['data-theme']});appearance();
  const notices=group('Сообщения в Telegram');
- add(notices,'p','Раз в три дня бот покажет один из 17 инструментов с примером. Если выйдет важное обновление, вместо совета придёт новость.');
- add(notices,'p','Напоминания об окончании платной подписки приходят отдельно.');
- btn(notices,'Настроить в боте',()=>{
+ const choices={};
+ for(const [key,title,desc] of [
+  ['enabled','Советы и новости','Раз в три дня — пример работы с инструментом или новость об обновлении.'],
+  ['renewals','Напоминания о продлении','За 3 дня до конца подписки. Для тарифа на 3 дня — за сутки.']
+ ]){
+  const row=add(notices,'label','','prefCheck'),input=add(row,'input');
+  input.type='checkbox';input.setAttribute('role','switch');input.disabled=true;
+  choices[key]=input;
+  add(row,'span',title);
+  add(notices,'p',desc,'hint');
+  input.onchange=()=>syncNotices(key,input.checked);
+ }
+ const noticeStatus=add(notices,'div','','hint');
+ noticeStatus.setAttribute('role','status');
+ const refreshNotice=btn(notices,'Проверить ещё раз',()=>syncNotices());
+ const botNotice=btn(notices,'Открыть бота',()=>{
   const url='https://t.me/CardLab1_Bot?start=notifications';
   if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(url);
   else window.location.href=url;
  });
+ let noticeBusy=false;
+ async function syncNotices(field,value){
+  if(noticeBusy)return;
+  noticeBusy=true;
+  refreshNotice.hidden=botNotice.hidden=true;
+  for(const c of Object.values(choices)){c.disabled=true;c.indeterminate=true}
+  noticeStatus.textContent=field?'Сохраняем…':'Проверяем настройки…';
+  try{
+   if(!window.Telegram?.WebApp?.initData){noticeStatus.textContent='Открой SellerKit в Telegram, чтобы изменить настройки.';botNotice.hidden=false;return}
+   const r=await billingRequest('notification_settings',field?{field,value}:{});
+   if(r.needsStart){noticeStatus.textContent='Сначала запусти бота и прими условия.';botNotice.hidden=refreshNotice.hidden=false;return}
+   if(typeof r.enabled!=='boolean'||typeof r.renewals!=='boolean'||(field&&r[field]!==value))throw Error();
+   for(const [key,c] of Object.entries(choices)){c.checked=r[key];c.indeterminate=false;c.disabled=false}
+   botNotice.hidden=!r.blocked;
+   noticeStatus.textContent=r.blocked?'Бот не может писать тебе. Открой чат и запусти его снова.':field?'Сохранено':'';
+  }catch{
+   noticeStatus.textContent=field?'Не удалось подтвердить сохранение. Проверь настройки ещё раз.':'Не удалось загрузить настройки.';
+   refreshNotice.hidden=botNotice.hidden=false;
+  }finally{noticeBusy=false}
+ }
+ function checkNotices(){if(notices.open&&!document.hidden)syncNotices()}
+ notices.addEventListener('toggle',checkNotices);
+ document.addEventListener('visibilitychange',checkNotices);
+ window.Telegram?.WebApp?.onEvent?.('activated',checkNotices);
  const data=group('Данные и история');
  add(data,'small','Данные сохраняются на этом устройстве.');
  pref(data,'history','Сохранять историю генераций и оценки',true,true);
