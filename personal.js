@@ -50,6 +50,14 @@ window.personal=(()=>{
   for(const k of ['--accent','--green'])if(color)root.style.setProperty(k,color);else root.style.removeProperty(k)
  }
  new MutationObserver(appearance).observe(root,{attributes:true,attributeFilter:['data-theme']});appearance();
+ const notices=group('Сообщения в Telegram');
+ add(notices,'p','Раз в три дня бот покажет один из 17 инструментов с примером. Если выйдет важное обновление, вместо совета придёт новость.');
+ add(notices,'p','Напоминания об окончании платной подписки приходят отдельно.');
+ btn(notices,'Настроить в боте',()=>{
+  const url='https://t.me/CardLab1_Bot?start=notifications';
+  if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(url);
+  else window.location.href=url;
+ });
  const data=group('Данные и история');
  add(data,'small','Данные сохраняются на этом устройстве.');
  pref(data,'history','Сохранять историю генераций и оценки',true,true);
