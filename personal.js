@@ -66,10 +66,29 @@ window.personal=(()=>{
  }});
  const about=group('О приложении');
  add(about,'b','SellerKit Studio');
- add(about,'small','Последнее обновление — 21.12.2026');
+ const release=add(about,'div','','skRelease');
+ add(release,'span','Последнее обновление');
+ const stamp=add(release,'time','26.12.2026');
+ stamp.dateTime='2026-12-26';
+ // GitHub Pages serves the build timestamp. Keep the known date if offline.
+ about.addEventListener('toggle',async()=>{
+  if(!about.open||stamp.dataset.checked)return;
+  try{
+   const response=await fetch('./index.html',{method:'HEAD',cache:'no-cache'});
+   const modified=Date.parse(response.headers.get('Last-Modified')||'');
+   if(!response.ok||!Number.isFinite(modified)||modified>Date.now()+60000)return;
+   const day=new Date(modified+7*3600000).toISOString().slice(0,10);
+   if(day>stamp.dateTime){
+    stamp.dateTime=day;
+    stamp.textContent=day.split('-').reverse().join('.');
+   }
+   stamp.dataset.checked='1';
+  }catch{}
+ });
  const news=add(about,'details');
  add(news,'summary','Что нового');
  for(const [name,change] of [
+  ['Поисковые запросы WB','Под поиском теперь видны популярные запросы и их частотность за неделю, месяц или квартал. Нажми на фразу, чтобы увидеть похожие запросы.'],
   ['ИИ-ассистент','В чате можно выбрать стиль, длину и язык ответов. В настройках «Мой бизнес» можно указать площадку и аудиторию.'],
   ['Мои товары','Сохраняй фото, цены и характеристики на устройстве и подставляй данные в формы.'],
   ['Анализ конкурентов','Сравнивай до трёх конкурентов по фото, описаниям и ценам.'],
