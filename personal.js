@@ -113,8 +113,8 @@ window.personal=(()=>{
  add(about,'b','SellerKit Studio');
  const release=add(about,'div','','skRelease');
  add(release,'span','Последнее обновление');
- const stamp=add(release,'time','26.12.2026');
- stamp.dateTime='2026-12-26';
+ const stamp=add(release,'time','27.12.2026');
+ stamp.dateTime='2026-12-27';
  // GitHub Pages serves the build timestamp. Keep the known date if offline.
  about.addEventListener('toggle',async()=>{
   if(!about.open||stamp.dataset.checked)return;
@@ -144,7 +144,7 @@ window.personal=(()=>{
   const row=add(news,'p');add(row,'b',name);add(row,'small',change)
  }
  for(const [t,file] of [['Соглашение и оферта','terms'],['Конфиденциальность','privacy']]){
-  const a=add(about,'a',t);a.href='./'+file+'.html';a.target='_blank';a.rel='noopener'
+  const a=add(about,'a',t);a.href='./'+file+'.html?v=20261227';a.target='_blank';a.rel='noopener'
  }
  btn(about,'Предложить функцию',()=>openTelegram('https://t.me/CardLab100?text='+encodeURIComponent('Идея для SellerKit Studio — ')));
  btn(about,'Связаться с разработчиком',()=>contact('design'));
