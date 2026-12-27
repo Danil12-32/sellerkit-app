@@ -1123,7 +1123,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <!-- БОНУСЫ -->
 <div hidden id="billingTerms"><p><small>Подписка включает все инструменты и ИИ-ассистента. ИИ-запросы расходуют общий лимит.</small></p><p><small>Дневной лимит обновляется в полночь по Москве. Новый срок начинается после действующего. Остатки квоты между периодами не переносятся.</small></p><p id="carryoverNote" hidden><small>Ранее оплаченные заказы действуют на прежних условиях.</small></p></div><section class="page" id="plans">
 <button class="back" onclick="openPage('profile')">← В профиль</button>
-<div class="card"><h2>Подписка SellerKit</h2><p id="billingAccess" aria-live="polite"></p>
+<div class="card"><h2>Подписка SellerKit PRO</h2><p id="billingAccess" aria-live="polite"></p>
 
 <fieldset class="planCards" onchange="updateCryptoCheckoutButton()"><legend>Выбери срок</legend><p>Все инструменты и ИИ-ассистент. Без автосписаний. Дневной лимит обновляется в 00:00 МСК.</p>
 <label><input type="radio" name="billingPlan" value="pro3_v3" checked><span><strong>3 дня</strong> <b>49 ₽</b><small>30 ИИ-запросов за срок · до 30 в день</small></span></label>
@@ -1134,6 +1134,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <label><input type="radio" name="billingPlan" value="pro180_v3"><span><strong>180 дней</strong> <b>1290 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small class="promo"><em>Лучшая цена за день</em> 7,17 ₽/день</small></span></label>
 </fieldset>
 
+<p><small>Перед оплатой проверь <a href="./terms.html?v=20261227#prices" target="_blank" rel="noopener">условия подписки и возврата</a>. Оплата означает принятие оферты.</small></p>
 <button class="wide" id="sbpCheckoutButton" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
 <p id="sbpStatus" role="status" hidden></p>
 <button class="secondary wide" id="cryptoCheckoutButton" type="button" onclick="openSbpCheckout('crypto')" hidden>Оплатить криптой ↗</button>
@@ -5843,6 +5844,6 @@ async function approveOrder(button){
    else for(const node of record.addedNodes)renderNode(node);
   }
  }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
-})();</script><script src="./dashboard.js?v=1"></script><script src="./studio.js?v=3"></script><script src="./assistant.js?v=14"></script><script src="./personal.js?v=7"></script>
+})();</script><script src="./dashboard.js?v=1"></script><script src="./studio.js?v=3"></script><script src="./assistant.js?v=14"></script><script src="./personal.js?v=20261227b"></script>
 </body>
 </html>
