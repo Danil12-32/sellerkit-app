@@ -130,7 +130,7 @@
     const today = available && usage?.resetAt > now ? usage : null;
     element("assistantRequestsValue").textContent = today ? String(today.remaining) : "—";
     element("assistantRequestsDetail").textContent = today
-      ? "из " + today.dailyLimit + " · обновится в " + new Date(today.resetAt).toLocaleTimeString("ru-RU", {
+      ? today.periodEnd && today.used >= today.limit ? "Лимит периода исчерпан до " + new Date(today.periodEnd).toLocaleString("ru-RU") : "из " + today.dailyLimit + " · обновится в " + new Date(today.resetAt).toLocaleTimeString("ru-RU", {
         hour: "2-digit", minute: "2-digit"
       })
       : available ? "Дневной остаток пока недоступен" : "Нужна активная подписка";
@@ -172,15 +172,15 @@
     const { dailyLimit, remaining, resetAt } = next;
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || !Number.isSafeInteger(remaining) ||
         remaining < 0 || remaining > dailyLimit || !Number.isFinite(resetAt) || resetAt <= Date.now()) return;
-    if (usage && (resetAt < usage.resetAt || (resetAt === usage.resetAt && remaining > usage.remaining))) return;
+    if (!next.periodEnd && usage && (resetAt < usage.resetAt || (resetAt === usage.resetAt && remaining > usage.remaining))) return;
 
-    usage = { dailyLimit, remaining, resetAt };
+    usage = { ...next, dailyLimit, remaining, resetAt };
     clearTimeout(usageTimer);
     usageTimer = setTimeout(() => {
       usage = null;
       renderControls();
       if (["home","assistant"].some(id=>element(id).classList.contains("active"))) refreshAccess();
-    }, resetAt - Date.now());
+    }, Math.min(2147483647,resetAt - Date.now()));
   }
 
   async function api(action, fields = {}) {

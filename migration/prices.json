@@ -1,0 +1,44 @@
+{
+  "pro3_v3": {
+    "days": 3,
+    "rubles": 49,
+    "stars": 25,
+    "daily": 30,
+    "limit": 30
+  },
+  "pro7_v3": {
+    "days": 7,
+    "rubles": 99,
+    "stars": 50,
+    "daily": 30,
+    "limit": 70
+  },
+  "pro14_v3": {
+    "days": 14,
+    "rubles": 169,
+    "stars": 85,
+    "daily": 30,
+    "limit": 140
+  },
+  "pro30_v3": {
+    "days": 30,
+    "rubles": 299,
+    "stars": 150,
+    "daily": 50,
+    "limit": 300
+  },
+  "pro90_v3": {
+    "days": 90,
+    "rubles": 749,
+    "stars": 375,
+    "daily": 50,
+    "limit": 300
+  },
+  "pro180_v3": {
+    "days": 180,
+    "rubles": 1290,
+    "stars": 645,
+    "daily": 50,
+    "limit": 300
+  }
+}

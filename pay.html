@@ -30,7 +30,7 @@
     footer { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; font-size: .9rem; }
     footer a { color: #a7baab; }
   </style>
-</head>
+<style>.promo{color:var(--accent,#79e1ac);font-weight:750}#quotaPanel{display:grid;gap:10px;text-align:left;margin:12px 0}#quotaPanel[hidden]{display:none}#quotaPanel div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}#quotaPanel progress{width:100%;height:10px;accent-color:#63d89c}</style></head>
 <body>
 <main>
   <header>
@@ -40,10 +40,12 @@
   </header>
   <fieldset id="plans">
     <legend>Тарифы</legend>
-    <label><input type="radio" name="plan" value="mini_v1" checked><strong>Мини</strong><b>29 ₽</b><small>3 дня · 10 генераций</small></label>
-    <label><input type="radio" name="plan" value="work_v2"><strong>Рабочий</strong><b>299 ₽</b><small>30 дней · 120 генераций</small></label>
-    <label><input type="radio" name="plan" value="season_v2"><strong>На сезон</strong><b>649 ₽</b><small>90 дней · 300 генераций</small></label>
-    <label><input type="radio" name="plan" value="halfyear_v1"><strong>На полгода</strong><b>899 ₽</b><small>180 дней · 500 генераций</small></label>
+    <label><input type="radio" name="plan" value="pro3_v3" checked><strong>3 дня</strong> <b>49 ₽</b><small>30 ИИ-запросов за срок · до 30 в день</small></label>
+<label><input type="radio" name="plan" value="pro7_v3"><strong>7 дней</strong> <b>99 ₽</b><small>70 ИИ-запросов за срок · до 30 в день</small></label>
+<label><input type="radio" name="plan" value="pro14_v3"><strong>14 дней</strong> <b>169 ₽</b><small>140 ИИ-запросов за срок · до 30 в день</small></label>
+<label><input type="radio" name="plan" value="pro30_v3"><strong>30 дней</strong> <b>299 ₽</b><small>300 ИИ-запросов за срок · до 50 в день</small></label>
+<label><input type="radio" name="plan" value="pro90_v3"><strong>90 дней</strong> <b>749 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small class="promo">Суперцена · 8.32 ₽/день</small></label>
+<label><input type="radio" name="plan" value="pro180_v3"><strong>180 дней</strong> <b>1290 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small class="promo">Лучшая цена за день · 7.17 ₽/день</small></label>
   </fieldset>
   <section>
     <p class="muted">Разовая оплата. Platega покажет итоговую сумму с комиссией до подтверждения.</p>
@@ -57,8 +59,8 @@
   </section>
   <noscript>Для оплаты включи JavaScript в браузере.</noscript>
   <footer>
-    <a href="https://telegra.ph/Polzovatelskoe-soglashenie-i-publichnaya-oferta--SellerKit-Studio-12-05">Оферта</a>
-    <a href="https://telegra.ph/Politika-konfidencialnosti--SellerKit-Studio-11-23">Конфиденциальность</a>
+    <a href="./terms.html">Оферта</a>
+    <a href="./privacy.html">Конфиденциальность</a>
     <a href="https://t.me/CardLab100">Поддержка</a>
   </footer>
 </main>
@@ -127,7 +129,7 @@
     elements.pay.hidden = !["ready", "payment"].includes(state);
     elements.pay.textContent = translate(state === "payment" ? "Открыть счёт" : "Перейти к оплате по СБП");
     const selected = planInputs.find(input => input.checked);
-    elements.payCrypto.hidden = state !== "ready" || !cryptoAvailable || selected?.value === "mini_v1";
+    elements.payCrypto.hidden = state !== "ready" || !cryptoAvailable || ["pro3_v3", "pro7_v3", "pro14_v3"].includes(selected?.value);
     elements.restart.hidden = !["link", "expired", "failed", "offline"].includes(state);
     elements.plans.disabled = !["initial", "link", "ready"].includes(state);
   }
