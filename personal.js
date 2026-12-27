@@ -145,7 +145,7 @@ window.personal=(()=>{
   const row=add(news,'p');add(row,'b',name);add(row,'small',change)
  }
  for(const [t,file] of [['Соглашение и оферта','terms'],['Конфиденциальность','privacy']]){
-  const a=add(about,'a',t);a.href='./'+file+'.html?v=20261227';a.target='_blank';a.rel='noopener'
+  const a=add(about,'a',t);a.href=file==='terms'?'https://telegra.ph/Polzovatelskoe-soglashenie-i-publichnaya-oferta-SellerKit-Studio-12-27':'./'+file+'.html?v=20261227';a.target='_blank';a.rel='noopener'
  }
  btn(about,'Предложить функцию',()=>openTelegram('https://t.me/CardLab100?text='+encodeURIComponent('Идея для SellerKit Studio — ')));
  btn(about,'Связаться с разработчиком',()=>contact('design'));
