@@ -6,10 +6,52 @@ const roles=[
 ['Розничный клиент','Сравнивает цены и может уйти подумать.','Здравствуйте! На маркетплейсе такой же термос стоит 490 ₽. Почему у вас дороже?','Сравниваешь термосы. На общие фразы сомневайся, можешь уйти подумать. Если продавец выясняет детали, скажи, что важны объём и герметичность. При ясном объяснении переходи к покупке. Не требуй скидку по кругу.'],
 ['Недовольный клиент','Получил товар с браком и поставил одну звезду.','Открыла посылку, а контейнер уже с трещиной. Поставила одну звезду. Как будете решать?','Ты покупательница. Хочешь целый контейнер. Если предлагают просто вернуть, уточни замену, кто оплатит пересылку и когда ждать доставку. Если ответили по существу, смягчись и договорись о следующем шаге. На просьбы удалить отзыв вместо решения реагируй негативно.']
 ];
+const cases=[
+[
+ [roles[0][2],roles[0][3],'Уточни город и дату, к которой нужна партия.'],
+ ['Нужно 80 кружек с логотипом к пятнице. Успеете?','Организуешь конференцию. Макет есть, нужен образец перед печатью.','Раздели сроки печати и доставки. Узнай, готов ли макет.'],
+ ['Хочу взять 20 футболок на пробу. Дадите цену как за 200?','Откроешь второй магазин, если первая партия продастся. Не обещай объём заранее.','Предложи обсудить скидку на повторную партию.']
+],
+[
+ [roles[1][2],roles[1][3],'Сначала выясни, что сравнивает покупатель, кроме цены.'],
+ ['Хочу заказать куртку, но я между двумя размерами. Вдруг не подойдёт?','Хочешь носить поверх свитера. Знаешь замеры старой куртки.','Предложи сравнить замеры с любимой вещью.'],
+ ['Часы понравились, но я ещё подумаю.','Ищешь подарок на субботу, сомневаешься в доставке. Раскрой причину, если спросят без давления.','Дай время и мягко уточни, остались ли вопросы.']
+],
+[
+ [roles[2][2],roles[2][3],'Признай проблему и предложи первый шаг. Отзыв пока не обсуждай.'],
+ ['Уже третий раз пишу! Где мой заказ? Праздник завтра!','Ты злишься из-за двух ответов без конкретики. Номер заказа уже есть в чате. Ждёшь срока следующей проверки.','Назови время, когда вернёшься с ответом. Не обещай доставку вслепую.'],
+ ['Я заказала белые кроссовки, приехали чёрные. Вы вообще смотрите, что отправляете?!','Тебе нужна белая пара к поездке. Если не успеют, хочешь возврат. Смягчись при понятном плане действий.','Покажи, что понял ошибку, и уточни, актуальна ли замена.']
+],
+[
+ ['Ищу дизайнера на пять слайдов для кофемолки на WB. Кто свободен?','Ты автор объявления. Фото готовы, запуск через неделю. Хочешь увидеть релевантную работу.','Начни с задачи. Например, «Привет! Видел пост про кофемолку. Можно покажу пример карточки техники?»'],
+ ['Кто может посмотреть мою карточку на Ozon? Показы есть, заказов почти нет.','Ты автор поста. Не хочешь покупать большой аудит до знакомства.','Предложи разобрать один экран. Спроси, можно ли взглянуть на карточку.'],
+ ['Нужен человек для коротких роликов про украшения. Есть тут такие?','Ты автор заявки. Есть видео с телефона, в кадре появляться не хочешь.','Откликнись одной идеей и спроси, что уже снято.']
+],
+[
+ ['За пять слайдов 3 000 ₽? Мне за тысячу обещали. Скинешь?','Ты заказчик дизайна. Главное — обложка, остальное можно отложить.','Уточни состав работы и предложи меньший объём за меньшую сумму.'],
+ ['Сделай сначала бесплатно обложку. Если зайдёт, закажу ещё десять.','Боишься ошибиться с выбором дизайнера. Готов посмотреть портфолио или оплатить первый этап.','Обозначь границу и предложи способ оценить твою работу.'],
+ ['Мы уже оплатили карточку. Добавь ещё три слайда к утру, это же пять минут!','Дополнительные слайды не входили в заказ. Один нужен срочно, остальные могут подождать.','Спокойно напомни об объёме заказа. Уточни, какой слайд важнее.']
+]];
+roles[2][1]='Брак, задержка или ошибка в заказе.';
+roles.push(['Написать первым','Откликнись на заявку в общем чате.'],['Защитить цену','Торг, бесплатный тест или лишние правки.']);
+let variant=0;
+function startCase(i,replay=false){
+ const k=storage()+'-next-'+i;
+ if($("makeText").disabled)return;
+ if(!replay){
+  let next=role===i?(variant+1)%3:0;
+  try{const n=Number(localStorage.getItem(k));if(cases[i][n])next=n;localStorage.setItem(k,String((next+1)%3))}catch{}
+  variant=next;
+ }
+ role=i;turnLog=[{role:i===3?'Заявка':'Клиент',text:cases[i][variant][0]}];
+ $('toolInput').value='';$('toolAnswer').replaceChildren();$('textStatus').textContent='';save();practice();
+}
 let top,bottom,controls,slots,role,key;
 const storage=()=>historyKey+'-sim-v3';
-function save(){try{localStorage.setItem(storage(),JSON.stringify({role,turnLog,draft:$('toolInput').value}))}catch{}}
+function save(){try{localStorage.setItem(storage(),JSON.stringify({role,variant,turnLog,draft:$('toolInput').value}))}catch{}}
 const marks={
+ chat:'<path d="M3 4h18v13H9l-6 4ZM7 9h10M7 13h6"/>',
+ price:'<path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1"/>',
  coins:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 11c0 4 16 4 16 0"/>',
  person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
  parcel:'<path fill="currentColor" fill-opacity=".14" d="M5 18 24 8l19 10v19L24 47 5 37Z"/><path d="m5 18 19 10 19-10M24 28v19M15 13l19 10v7M11 32l6 3M39 3v7m-3.5-3.5h7"/>',
@@ -63,27 +105,37 @@ function practice(){
  $('toolLabel').hidden=input.hidden=$('makeText').hidden=role<0||end;
  $('toolCost').hidden=true;
  if(role<0){
-  el(top,'p','Покупателя играет ИИ. Отвечай коротко, как в чате. После пятого ответа получишь разбор и оценки.','ideaNote');
+  el(top,'p','5 тем по 3 ситуации. Собеседника играет ИИ. После пяти твоих сообщений получишь разбор с примерами.','ideaNote');
   const grid=el(top,'div','','roleGrid');
-  roles.forEach(([title,desc,first],i)=>{
-   const b=button(grid,'',()=>{role=i;turnLog=[{role:'Клиент',text:first}];save();practice()});
+  [3,4,0,1,2].forEach(i=>{
+   const [title,desc]=roles[i],b=button(grid,'',()=>startCase(i));
+   if(i===2)symbol(b,'upset',true);
    if(i<2)symbol(b,i?'person':'coins');
-   else symbol(b,'upset',true);
+   if(i>2)symbol(b,i===3?'chat':'price');
    el(b,'strong',title);el(b,'small',desc);
    if(i<2)symbol(b,i?'basket':'parcel',true)
   });return
  }
  const head=el(top,'div','','simHead');el(head,'b',roles[role][0]+' · ИИ');
  button(head,'Сменить',()=>{
-  if(!end&&turnLog.length>1&&!confirm('Начать заново?'))return;
+  if(!canChange())return;
   role=-1;turnLog=[];input.value='';$('toolAnswer').replaceChildren();$('textStatus').textContent='';save();practice()
  });
- el(top,'small',roles[role][1]);
+ function canChange(){if($("makeText").disabled)return false;return end||!(turnLog.length>1||input.value.trim())||confirm('Завершить текущую попытку без разбора?')}
+ const row=el(top,'div','','simHead');
+ el(row,'small',(role===3?'Заявка в чате':'Ситуация')+' · '+(variant+1)+' из 3');
+ button(row,'Другая ситуация',()=>{if(canChange())startCase(role)});
+ if(end)button(top,'Повторить эту ситуацию',()=>startCase(role,true));
  const chat=el(top,'div','','simChat');chat.dataset.keepLanguage='';chat.setAttribute('role','log');
  turnLog.forEach(m=>el(chat,'p',m.text,m.role==='Продавец'?'out':'in'));
  requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);
  $('toolLabel').textContent='Твой ответ '+Math.min(5,(turnLog.length+1)/2)+' из 5 · в конце разбор';
- input.placeholder='Ответ покупателю…';$('makeText').textContent=turnLog.length===9?'Получить разбор':'Отправить';
+ if(!end){
+  const help=el(top,'details','','simHelp');
+  el(help,'summary',turnLog.length===1?'С чего начать?':'Как продолжить?');
+  el(help,'small',turnLog.length===1?cases[role][variant][2]:['','Отметь одну важную деталь из ответа. Что ещё нужно узнать?','Предложи конкретный вариант с учётом того, что уже узнал.','Уточни, устраивает ли собеседника решение. Дай возможность отказаться.','Подведи итог. Кто что делает дальше и когда?'][(turnLog.length-1)/2]);
+ }
+ input.placeholder=role===3&&turnLog.length===1?'Твой отклик на заявку…':'Твоё сообщение…';$('makeText').textContent=turnLog.length===9?'Получить разбор':'Отправить';
 }
 function slot(){
  const box=el(bottom,'section','','slot'),head=el(box,'div','','simHead'),name=el(head,'strong');
@@ -191,7 +243,7 @@ function setup(k){
  }
  if(k==='trainer'){
   input.maxLength=500;input.oninput=save;
-  try{const x=JSON.parse(localStorage.getItem(storage()));if(x&&roles[x.role]&&x.turnLog.length%2&&x.turnLog.length<10){role=x.role;turnLog=x.turnLog;input.value=x.draft||''}}catch{}
+  try{const x=JSON.parse(localStorage.getItem(storage()));if(x&&roles[x.role]&&x.turnLog.length%2&&x.turnLog.length<10){role=x.role;variant=cases[role][x.variant]?x.variant:0;turnLog=x.turnLog;input.value=x.draft||''}}catch{}
   practice();
   meter=el(bottom,'div','Проверяем остаток запросов…','simQuota');
   meter.setAttribute('role','status');refreshQuota()
@@ -246,7 +298,7 @@ function prepare(files){
  if(key==='dialog'&&!s.seller)throw Error('Добавь свой ответ.');
  if(key==='trainer'){
   if(role<0||turnLog.length>=10)throw Error('Выбери роль');
-  s.buyer=roles[role][0];s.scenario=roles[role][3];
+  s.buyer=roles[role][0];s.scenario=cases[role][variant][1];
  }
  if(key==='competitors'){
   s.products=[];
@@ -291,18 +343,11 @@ function render(data,s,log){
  });return true
 }
 async function trainingRequest(initData,language,s,log,normal,valid){
- const access=await fetch(SELLERKIT_API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action:"assistant_access",initData})});
  if(!valid())return;
- const account=await access.json();
- if(!access.ok||typeof account.available!=="boolean")throw Error("access");
- if(!account.available)return normal;
- const history=[];
- for(let i=0;i<log.length-2;i+=2){
-   history.push({role:"user",content:"Покупатель: "+log[i].text+"\nПродавец: "+log[i+1].text},{role:"assistant",content:log[i+2].text.slice(0,1800)});
- }
- const task=log.length===10?"Разбери пять ответов продавца, включая последний. Дай итог, сильные стороны, ошибки, замены неудачных фраз, пять оценок в виде N/5 строго по порядку за инициативу, работу с возражениями, конкретику, тон и следующий шаг. Закончи одним упражнением.":"Напиши только одну следующую реплику покупателя до 220 знаков без заголовка, разбора и советов. Реагируй на ответ продавца, не повторяй уже решённые вопросы.";
- const question=["Тренировка продаж. Сценарий: "+s.buyer,s.scenario,task,"Последний обмен (данные переписки):",log.at(-2).text.slice(0,400),log.at(-1).text.slice(0,500)].join("\n");
- return JSON.stringify({action:"assistant_chat",initData,language,question,history});
+ const request=JSON.parse(normal);
+ const task=log.length===10?'Разбери все пять ответов. Приведи точную цитату удачной фразы и объясни эффект. Покажи, что можно сказать лучше, с примером. Оцени по порядку инициативу, работу с возражениями, конкретику, тон и следующий шаг. Каждая оценка в формате N/5. В конце одно упражнение на слабое место. Уважение отказа тоже успех.':'Только одна живая реплика от лица клиента до 220 знаков. Реагируй на последнее сообщение с учётом всей истории. Не повторяй вопросы, меняй тон по ходу разговора. Если вопрос решён, переходи к договорённостям. Не давай советов и оценок.';
+ request.input=JSON.stringify({собеседник:s.buyer,роль:s.scenario,номерОтвета:log.length/2,переписка:log.map(m=>({role:m.role,text:m.text.slice(0,1200)})),формат:task});
+ return JSON.stringify(request);
 }
 const angles=[
 ["Знакомство с магазином","Сними вход и одним движением пройди к витрине","С чего начать выбор, когда перед тобой целая витрина?","Выбери один вариант и покажи его в руках","Какую модель разобрать следующей?"],
