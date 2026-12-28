@@ -16,16 +16,16 @@
      const first=el("savedTexts").querySelector("details");
      if(first)first.open=true;
    };
-   el("dashMonth").textContent=new Date().toLocaleString(window.sellerkitLanguage()||"ru",{month:"long"});
-   try{el("dashTotal").textContent=String(Number(localStorage.getItem(month()))||0)}catch{el("dashTotal").textContent="—"}
  }
  function daily(u){
    el("dashDaily").hidden=!u;
+   el("dashMonth").textContent="Сегодня";
+   el("dashTotal").textContent=!u?"—":u.kind==="free"?"Без подписки":u.kind==="owner"?"Владелец":u.days?"PRO · "+u.days+(u.days===3?" дня":" дней"):"Подписка";
    if(!u)return;
    el("dashLeft").textContent=u.remaining+" / "+u.dailyLimit;
    el("dashBar").max=u.dailyLimit;
    el("dashBar").value=u.remaining;
-   el("dashReset").textContent="из "+u.dailyLimit+" · обновится в "+new Date(u.resetAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+   el("dashReset").textContent=(u.periodEnd&&u.used>=u.limit&&!u.extra?"Лимит периода исчерпан. ":"")+"Дневной лимит обновляется в 00:00 МСК";
  }
  window.dashboard={render,daily,record(){
    try{const k=month();localStorage.setItem(k,String((Number(localStorage.getItem(k))||0)+1));render()}catch{}

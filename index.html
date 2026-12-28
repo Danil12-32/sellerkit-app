@@ -385,7 +385,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 @keyframes skAppear{from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){#skWelcome{transition:none}#skWelcome *{animation:none!important}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=11"><script src="./ideas.js?v=3"></script><script src="./sales-tools.js?v=8"></script><style>
+<link rel="stylesheet" href="./studio.css?v=11"><script src="./ideas.js?v=3"></script><script src="./sales-tools.js?v=20261228d"></script><style>
 #seoResults:has(#wbPopular){max-height:540px;overflow:auto;padding:0}
 #seoResults h3{margin:8px 0 10px;font-size:18px}
 #wbPopular{width:100%;border-collapse:collapse;font-size:14px}
@@ -413,7 +413,7 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 #plans label .promo{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;color:inherit;font-size:13px;font-weight:500}
 #plans label .promo em{display:inline-block;margin:0;padding:4px 9px;border-radius:16px;font:inherit;font-weight:750;background:#a6f2ce;color:#0b3729}
 #plans label:has(input[value="pro30_v3"]) .promo em{background:#ffe295;color:#4a3000}
-#plans label:has(input[value="pro180_v3"]) .promo em{background:#d6c6ff;color:#351d63}
+#plans label:has(input[value="pro90_v3"]) .promo em{background:#d6c6ff;color:#351d63}
 </style></head>
 <body>
 <div id="skWelcome" data-keep-language role="status" hidden>
@@ -476,10 +476,10 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <a class="designSign" href="https://t.me/CardLab100" onclick="event.preventDefault();contact('design')"><span>CardLab</span><strong>Заказать дизайн <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" style="vertical-align:middle"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 17 17 3M4 3h13v13"/></svg></strong></a>
 <div class="dashHeading"><h2>Последняя генерация</h2><button class="secondary" id="dashHistory" onclick="openPage('textHistory')">История</button></div>
 <button id="dashLast" class="dashPanel secondary"><span class="dashBadge" aria-hidden="true">✦</span><span><strong id="dashTitle"></strong><small id="dashPreview" data-keep-language></small></span><span aria-hidden="true">›</span></button>
-<div class="dashHeading"><h2>Расход за месяц</h2><b id="dashMonth"></b></div>
+<div class="dashHeading"><h2>ИИ-запросы</h2><b id="dashMonth"></b></div>
 <div class="dashPanel" id="dashUsage">
-<div><span>Ответы ИИ</span><b id="dashTotal">—</b></div>
-<small>На этом устройстве с момента обновления.</small>
+<div><span>Доступ</span><b id="dashTotal">—</b></div>
+
 <section id="dashDaily" hidden><div><span>Осталось запросов на сегодня</span><b id="dashLeft"></b></div><progress id="dashBar" aria-label="Остаток дневного лимита запросов"></progress><small id="dashReset"></small></section>
 </div><p><a class="muted" href="./review.html" style="font-size:.875rem">Документы и реквизиты</a></p></section>
 
@@ -1130,11 +1130,11 @@ button.back{display:inline-flex;align-items:center;padding:9px 13px;min-height:4
 <label><input type="radio" name="billingPlan" value="pro7_v3"><span><strong>7 дней</strong> <b>99 ₽</b><small>70 ИИ-запросов за срок · до 30 в день</small></span></label>
 <label><input type="radio" name="billingPlan" value="pro14_v3"><span><strong>14 дней</strong> <b>169 ₽</b><small>140 ИИ-запросов за срок · до 30 в день</small><small class="promo"><em>Выгодно!</em> 12,07 ₽/день</small></span></label>
 <label><input type="radio" name="billingPlan" value="pro30_v3"><span><strong>30 дней</strong> <b>350 ₽</b><small>300 ИИ-запросов за срок · до 50 в день</small><small class="promo"><em>Суперцена</em> 11,67 ₽/день</small></span></label>
-<label><input type="radio" name="billingPlan" value="pro90_v3"><span><strong>90 дней</strong> <b>749 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small></span></label>
-<label><input type="radio" name="billingPlan" value="pro180_v3"><span><strong>180 дней</strong> <b>1290 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small class="promo"><em>Лучшая цена за день</em> 7,17 ₽/день</small></span></label>
+<label><input type="radio" name="billingPlan" value="pro90_v3"><span><strong>90 дней</strong> <b>749 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small class="promo"><em>Лучшая цена до 3 месяцев</em> 8,32 ₽/день</small></span></label>
+<label><input type="radio" name="billingPlan" value="pro180_v3"><span><strong>180 дней</strong> <b>1290 ₽</b><small>300 ИИ-запросов каждые 30 дней · до 50 в день</small><small>7,17 ₽/день</small></span></label>
 </fieldset>
 
-<p><small>Перед оплатой проверь <a href="https://telegra.ph/Polzovatelskoe-soglashenie-i-publichnaya-oferta-SellerKit-Studio-12-27" target="_blank" rel="noopener">условия подписки и возврата</a>. Оплата означает принятие оферты.</small></p>
+<p><small>Перед оплатой проверь <a href="./terms.html?v=20261228" target="_blank" rel="noopener">условия подписки и возврата</a>. Оплата означает принятие оферты.</small></p>
 <button class="wide" id="sbpCheckoutButton" type="button" onclick="openSbpCheckout()">Оплатить по СБП ↗</button>
 <p id="sbpStatus" role="status" hidden></p>
 <button class="secondary wide" id="cryptoCheckoutButton" type="button" onclick="openSbpCheckout('crypto')" hidden>Оплатить криптой ↗</button>
@@ -1350,7 +1350,7 @@ function openPage(id){
  if(id==="seo"&&!keywordWorker)findKeywords();
  if(id==="bug")$("bugReportForm").hidden=false;
  if(id==="admin-users"&&!$("supportManagement").hidden)updateSupportManagers();
- if(["profile","admin-users"].includes(id) && typeof loadTelegramBalance==="function")loadTelegramBalance();
+ if(["profile","admin-users","home"].includes(id) && typeof loadTelegramBalance==="function")loadTelegramBalance();
  document.querySelectorAll(".page").forEach(p=>{
   p.classList.toggle("active",p.id===id);
  });
@@ -1523,7 +1523,7 @@ function renderAdminUser(user){
  const details=document.createElement("small");
  details.textContent=({
   pending:"Пробный доступ ещё не начался",
-  trial:"Пробные ИИ-запросы без срока действия",
+  trial:"Бесплатные ИИ-запросы в день",
   paid:expiry?"Подписка до "+expiry:"Подписка",
   expired:"Срок доступа закончился"
  })[access?.kind]||"";
@@ -4629,7 +4629,7 @@ async function checkProfileServer(){
 }
 function renewalDue(access,now){
  const day=86400000, left=access.until-now;
- if(access.trial||!access.paidBefore||!Number.isSafeInteger(access.until)||left<=0)return false;
+ if(access.owner||access.trial||!access.paidBefore||!Number.isSafeInteger(access.until)||left<=0)return false;
  const duration=access.until-access.accessStartedAt;
  const short=access.lastPaidDays===3||(!access.lastPaidDays&&(!Number.isFinite(duration)||duration<=3*day));
  return left<=(short?1:3)*day;
@@ -4652,13 +4652,13 @@ async function loadTelegramBalance(manual=false){
   try{
    const access=await billingRequest("access");
    const active=access.until>Date.now();
-   applyReleaseCapabilities(access);paintPeriod(access);
+   applyReleaseCapabilities(access);paintPeriod(access);if(access.daily||access.usage){status.classList.remove("expired");status.textContent=accessSummary(access);return;}
    const trial=access.trial===true||!access.until;
    const credits=Number.isSafeInteger(access.credits)?access.credits:0;
    display.textContent=trial?number(!access.until&&access.trial!==true?15:credits):active||access.carryoverAvailable?number(credits):"0";
    status.classList.toggle("expired",!trial&&!active);
    const accessStatus=access.usage?"Доступно сейчас — "+access.usage.remaining:trial
-    ? "17 инструментов. Пробные ИИ-запросы без срока действия. ИИ-ассистент открывается после оплаты."
+    ? "17 инструментов. Бесплатные ИИ-запросы в день. ИИ-ассистент открывается после оплаты."
     : active?"Подписка до "+new Date(access.until).toLocaleDateString("ru-RU")
     :(access.carryoverAvailable?"Доступ истёк. Остаток будет доступен после оплаты.":"Срок доступа закончился.");
    status.textContent=manual?"Баланс обновлён. "+accessStatus:accessStatus;
@@ -5002,7 +5002,7 @@ $("makeText").onclick=async()=>{
  let res=await send(), data=await res.json().catch(()=>({}));
  if(version!==requestVersion)return;
  if(trainer)salesTools.refreshQuota(data.usage);
- if(trainer&&data.usage)window.sellerDesigner?.updateUsage?.(data.usage);
+ if(data.usage)window.sellerDesigner?.updateUsage?.(data.usage);
  const retryAfter=Number.isFinite(data.retryAfter)?data.retryAfter:4;
  const rateLimited=res.status===429 && data.error==="PROVIDER_HTTP_429" && retryAfter<=10;
  const providerTimedOut=res.status===504 && data.error==="PROVIDER_TIMEOUT";
@@ -5178,8 +5178,17 @@ async function billingRequest(action,fields={}) {
  if (!res.ok) throw Error(({INVALID_TARGET:"Введи Telegram ID или @username.",INVALID_SUPPORT_MANAGER:"Введи Telegram ID менеджера. Доступ владельца управляется отдельно.",SUPPORT_ACCESS_UNAVAILABLE:"Список доступов временно недоступен. Попробуй ещё раз.",INVALID_REPORT_STATUS:"Не удалось определить обращение или статус.",SUPPORT_REPORT_NOT_FOUND:"Обращение не найдено. Обнови список.",SUPPORT_STORAGE_UNAVAILABLE:"Хранилище обращений временно недоступно.",USER_NOT_FOUND:"Получатель ещё не открывал SellerKit или ник не найден.",AMBIGUOUS_TARGET:"Найдено несколько записей. Используй Telegram ID.",INVALID_GRANT:"Проверь количество генераций и дней доступа.",INVALID_DEDUCTION:"Проверь количество генераций для снятия.",INSUFFICIENT_CREDITS:"На сохранённом балансе меньше генераций, чем указано. Списание не выполнено.",DEDUCTION_FAILED:"Снятие не подтверждено. Повтори с теми же данными.",GRANT_FAILED:"Выдача не подтверждена. Повтори с теми же данными.",FORBIDDEN:"Выдача доступна владельцу.",MERCHANT_NOT_CONFIGURED:"Онлайн-оплата пока не подключена. Напишите менеджеру в Telegram: @CardLab100.",UNKNOWN_ORDER:"Заказ не найден.",PAYMENT_MISMATCH:"Проверь способ оплаты заказа.",NOTIFICATION_PENDING:"Подписка записана. Повтори подтверждение для отправки сообщения."})[data.error] || "Не удалось связаться с сервером оплаты.");
  return data;
 }
+function accessSummary(a){
+ const q=a.usage||a.daily;
+ const label=a.owner?"Владелец · без срока":q.kind==="free"?"Без подписки · ИИ-ассистент доступен после оплаты":"Подписка до "+new Date(a.until).toLocaleDateString("ru-RU",{timeZone:"Europe/Moscow"});
+ return label+" · сегодня доступно "+q.remaining+" из "+q.dailyLimit+".";
+}
 function paintPeriod(a){
- const box=$("quotaPanel"),q=a.usage;
+ $("planCTA").hidden=!!a.owner;
+ if(a.owner)$("renewHint")?.setAttribute('hidden','');
+ const daily=a.usage||a.daily;
+ if(daily)window.sellerDesigner?.updateUsage?.(daily);
+ const box=$("quotaPanel"),q=a.usage||a.daily;
  if(!box)return;
  box.replaceChildren();box.hidden=!q;
  $("quotaTitle").hidden=!!q;
@@ -5190,6 +5199,17 @@ function paintPeriod(a){
   const line=document.createElement("div"),b=document.createElement("b");
   b.textContent=max?value+" / "+max:value;line.append(label,b);box.append(line);
   if(max){const bar=document.createElement("progress");bar.max=max;bar.value=value;bar.setAttribute("aria-label",label);box.append(bar)}
+ }
+ if(q.kind){
+  row("Доступ",a.owner?"Владелец":q.kind==="free"?"Инструменты":"Подписка");
+  if(q.kind==="legacy"){
+   row("Осталось дней",Math.ceil((a.until-Date.now())/86400000));
+   row("Остаток по подписке",a.credits);
+  }
+  if(!a.trial&&a.credits>0&&q.kind!=="legacy")row("Сохранённый остаток",a.credits);
+  row("Использовано сегодня",q.today,q.dailyLimit);
+  row("Обновление","00:00 МСК");
+  return;
  }
  row("Подписка PRO",q.days+(q.days===3?" дня":" дней"));
  row("Осталось дней",Math.ceil((a.until-Date.now())/86400000));
@@ -5204,6 +5224,7 @@ async function refreshAccess(){
  try {
   const a=await billingRequest("access");
   applyReleaseCapabilities(a);
+  if(a.daily||a.usage){el.textContent=accessSummary(a);return;}
   const trial=a.trial===true||!a.until;
   const credits=!a.until&&a.trial!==true?15:a.credits;
   el.textContent=a.usage?"PRO · доступно сейчас "+a.usage.remaining+" ИИ-запросов":trial
@@ -5845,6 +5866,6 @@ async function approveOrder(button){
    else for(const node of record.addedNodes)renderNode(node);
   }
  }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
-})();</script><script src="./dashboard.js?v=1"></script><script src="./studio.js?v=3"></script><script src="./assistant.js?v=14"></script><script src="./personal.js?v=20261227bt"></script>
+})();</script><script src="./dashboard.js?v=20261228d"></script><script src="./studio.js?v=3"></script><script src="./assistant.js?v=20261228d"></script><script src="./personal.js?v=20261228d"></script>
 </body>
 </html>

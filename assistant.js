@@ -124,15 +124,13 @@
 
   function renderLimits(now) {
     limits.hidden = !access;
-    window.dashboard?.daily(available && usage?.resetAt > now ? usage : null);
+    window.dashboard?.daily(usage?.resetAt > now ? usage : null);
     if (!access) return;
 
     const today = available && usage?.resetAt > now ? usage : null;
     element("assistantRequestsValue").textContent = today ? String(today.remaining) : "—";
     element("assistantRequestsDetail").textContent = today
-      ? today.periodEnd && today.used >= today.limit ? "Лимит периода исчерпан до " + new Date(today.periodEnd).toLocaleString("ru-RU") : "из " + today.dailyLimit + " · обновится в " + new Date(today.resetAt).toLocaleTimeString("ru-RU", {
-        hour: "2-digit", minute: "2-digit"
-      })
+      ? today.periodEnd && today.used >= today.limit && !today.extra ? "Лимит периода исчерпан до " + new Date(today.periodEnd).toLocaleString("ru-RU") : "из " + today.dailyLimit + " · сброс в 00:00 МСК"
       : available ? "Дневной остаток пока недоступен" : "Нужна активная подписка";
     requestBar.hidden = !today;
     if (today) {
@@ -172,9 +170,10 @@
     const { dailyLimit, remaining, resetAt } = next;
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || !Number.isSafeInteger(remaining) ||
         remaining < 0 || remaining > dailyLimit || !Number.isFinite(resetAt) || resetAt <= Date.now()) return;
-    if (!next.periodEnd && usage && (resetAt < usage.resetAt || (resetAt === usage.resetAt && remaining > usage.remaining))) return;
+    if (usage && next.date<usage.date) return;
 
     usage = { ...next, dailyLimit, remaining, resetAt };
+    window.dashboard?.daily(usage);
     clearTimeout(usageTimer);
     usageTimer = setTimeout(() => {
       usage = null;

@@ -30,11 +30,13 @@ async function refreshQuota(usage){
   const a=usage?{available:true,usage}:await billingRequest('assistant_access');
   if(id!==serial)return;
   let title,left,max,hint='';
-  if(a.available===true){
+  if(a.usage?.kind==='free'){
+   title='Бесплатные ИИ-запросы';left=a.usage.remaining;max=a.usage.dailyLimit;hint='Для всех инструментов · сброс в 00:00 МСК';
+  }else if(a.available===true){
    title='Общий лимит с ИИ-ассистентом';
    left=a.usage?.remaining;max=a.usage?.dailyLimit??a.dailyLimit;
    hint='Осталось на сегодня';
-   if(Number.isFinite(a.usage?.resetAt))hint+=' · обновится в '+new Date(a.usage.resetAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+   if(Number.isFinite(a.usage?.resetAt))hint+=' · сброс в 00:00 МСК';
   }else if(a.available===false){
    const b=await billingRequest('access');
    if(id!==serial)return;
